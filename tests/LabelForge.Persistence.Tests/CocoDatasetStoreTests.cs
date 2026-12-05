@@ -121,4 +121,12 @@ public sealed class CocoDatasetStoreTests : IDisposable
         store.Dispose();
         Assert.DoesNotContain("image_tags", await File.ReadAllTextAsync(path));
     }
+
+    [Fact]
+    public void CanStore_Obb_IsFalse()
+    {
+        var document = new ImageDocument();
+        document.Annotations.Add(new Annotation { Shape = new RotatedRectangleShape { CenterX = 40, CenterY = 25, Width = 20, Height = 10, Angle = 30 } });
+        Assert.False(new CocoDatasetStore().CanStore(document));
+    }
 }

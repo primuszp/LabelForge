@@ -83,6 +83,9 @@ public sealed class CocoDatasetStore : IAnnotationStorePlugin, IDisposable
         imagesByPath.TryGetValue(Path.GetFullPath(imagePath), out var image)
         && annotationsByImage.ContainsKey(image.Id);
 
+    /// <summary>A rotated box would come back as a plain polygon, so it needs the fallback sidecar.</summary>
+    public bool CanStore(ImageDocument document) => !document.Annotations.Any(a => a.Shape is RotatedRectangleShape);
+
     public async Task<ImageDocument?> LoadAsync(string imagePath, CancellationToken cancellationToken = default)
     {
         await Task.CompletedTask;
@@ -197,7 +200,7 @@ public sealed class CocoDatasetStore : IAnnotationStorePlugin, IDisposable
                 ImageId = image.Id,
                 CategoryId = own!.Id,
                 Bbox = bbox,
-                Area = unchanged ? oldAnnotation!.Area : source.Shape is PolygonShape ? Math.Abs(ShoelaceArea(source.Shape.Points)) : bbox[2] * bbox[3],
+                Area = unchanged ? oldAnnotation!.Area : source.Shape is PolygonShape or RotatedRectangleShape ? Math.Abs(ShoelaceArea(source.Shape.Points)) : bbox[2] * bbox[3],
                 IsCrowd = source.Crowd ? 1 : 0,
                 Segmentation = unchanged ? oldAnnotation!.Segmentation.Clone() : BuildSegmentation(source.Shape, oldAnnotation?.Segmentation),
                 Attributes = MergeAttributes(oldAnnotation?.Attributes, BuildAnnotationAttributes(source)),
@@ -289,7 +292,7 @@ public sealed class CocoDatasetStore : IAnnotationStorePlugin, IDisposable
 
     private static JsonElement BuildSegmentation(AnnotationShape shape, JsonElement? original)
     {
-        if (shape is not PolygonShape)
+        if (shape is not (PolygonShape or RotatedRectangleShape))
             return original?.Clone() ?? JsonSerializer.SerializeToElement(Array.Empty<double[]>());
         var current = shape.Points.SelectMany(p => new[] { p.X, p.Y }).ToArray();
         if (original is { ValueKind: JsonValueKind.Array } originalArray && originalArray.GetArrayLength() > 0)

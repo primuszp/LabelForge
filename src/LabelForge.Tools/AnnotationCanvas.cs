@@ -1440,6 +1440,8 @@ public sealed class AnnotationCanvas : Canvas
                 }
 
                 return lineClone;
+            case RotatedRectangleShape box:
+                return new RotatedRectangleShape { CenterX = box.CenterX, CenterY = box.CenterY, Width = box.Width, Height = box.Height, Angle = box.Angle };
             default:
                 throw new NotSupportedException($"Unsupported shape type: {shape.GetType().Name}");
         }

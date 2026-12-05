@@ -689,6 +689,8 @@ public sealed partial class MainViewModel : ObservableObject
                 var lineCopy = new LineShape();
                 foreach (var point in line.Vertices) lineCopy.Vertices.Add(point);
                 return lineCopy;
+            case RotatedRectangleShape box:
+                return new RotatedRectangleShape { CenterX = box.CenterX, CenterY = box.CenterY, Width = box.Width, Height = box.Height, Angle = box.Angle };
             default: throw new NotSupportedException($"Nem tamogatott alakzat: {shape.GetType().Name}");
         }
     }

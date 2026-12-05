@@ -216,4 +216,17 @@ public sealed class YoloAnnotationStoreTests : IDisposable
         document.Tags.Add("night");
         Assert.False(store.CanStore(document));
     }
+
+    [Fact]
+    public async Task Save_Obb_WritesCornersAsPolygonLine()
+    {
+        var (image, label) = StandardLayout();
+        var doc = new ImageDocument { Image = new ImageInfo(image, 100, 50) };
+        doc.Annotations.Add(new Annotation { Label = "car", Shape = new RotatedRectangleShape { CenterX = 40, CenterY = 25, Width = 20, Height = 10, Angle = 30 } });
+        Assert.False(store.CanStore(doc));
+        await store.SaveAsync(doc);
+        var parts = Assert.Single(File.ReadAllLines(label)).Split(' ');
+        Assert.Equal(9, parts.Length);
+        Assert.Equal("0", parts[0]);
+    }
 }

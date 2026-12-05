@@ -306,8 +306,9 @@ public sealed partial class YoloAnnotationStore : IAnnotationStorePlugin
 
     private static string FormatLine(int classId, AnnotationShape shape, int width, int height)
     {
-        if (shape is PolygonShape polygon && polygon.Vertices.Count >= 3)
-            return string.Join(' ', polygon.Vertices.SelectMany(v => new[] { v.X / width, v.Y / height }).Select(F).Prepend(classId.ToString(CultureInfo.InvariantCulture)));
+        // A rotated box goes out as its 4 corners: the same 8 numbers as a YOLO-OBB line.
+        if (shape is PolygonShape { Vertices.Count: >= 3 } or RotatedRectangleShape)
+            return string.Join(' ', shape.Points.SelectMany(v => new[] { v.X / width, v.Y / height }).Select(F).Prepend(classId.ToString(CultureInfo.InvariantCulture)));
 
         var (x, y, w, h) = shape switch
         {

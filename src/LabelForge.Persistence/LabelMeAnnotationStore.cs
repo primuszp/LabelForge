@@ -96,6 +96,7 @@ public sealed class LabelMeAnnotationStore
             AnnotationShapeKind.Polygon => "polygon",
             AnnotationShapeKind.Point => "point",
             AnnotationShapeKind.Line => "line",
+            AnnotationShapeKind.RotatedRectangle => "rotation", // X-AnyLabeling: the 4 corners
             _ => "polygon"
         };
 
@@ -145,8 +146,9 @@ public sealed class LabelMeAnnotationStore
     private static Annotation FromDto(LabelMeShapeDto dto)
     {
         var points = (dto.Points ?? []).Where(p => p.Count >= 2).Select(p => new Point2D(p[0], p[1])).ToList();
-        AnnotationShape shape = dto.ShapeType switch
+        AnnotationShape shape = (dto.SnakeShapeType ?? dto.ShapeType) switch
         {
+            "rotation" when points.Count >= 4 => RotatedRectangleShape.FromCorners(points),
             "rectangle" when points.Count >= 2 => new RectangleShape(points[0], points[1]),
             "point" when points.Count >= 1 => new PointShape { Point = points[0] },
             "line" => CreateLine(points),
@@ -234,6 +236,8 @@ public sealed class LabelMeAnnotationStore
         public string? GroupId { get; set; }
         public string? Description { get; set; }
         public string ShapeType { get; set; } = "polygon";
+        /// <summary>Real LabelMe / X-AnyLabeling files spell it shape_type; read only, never written.</summary>
+        [JsonPropertyName("shape_type")] public string? SnakeShapeType { get; set; }
         public string? LineColor { get; set; }
         public string? FillColor { get; set; }
         public Dictionary<string, object>? Flags { get; set; }
