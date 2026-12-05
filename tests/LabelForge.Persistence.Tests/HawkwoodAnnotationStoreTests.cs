@@ -1,4 +1,4 @@
-using LabelForge.Core;
+﻿using LabelForge.Core;
 using LabelForge.Persistence;
 using StbImageSharp;
 using StbImageWriteSharp;
@@ -159,5 +159,38 @@ public sealed class HawkwoodAnnotationStoreTests : IDisposable
         {
             Directory.Delete(tempDirectory, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task Save_SidecarDocumentOfUnchangedMask_KeepsOriginalPng()
+    {
+        var imagePath = Path.Combine(tempDirectory, "ring.JPG");
+        File.WriteAllText(imagePath, string.Empty);
+        var maskPath = Path.Combine(tempDirectory, "ring_mask2.png");
+        WriteMask(maskPath, 20, 20, (x, y) => x is >= 2 and < 18 && y is >= 2 and < 18 && !(x is >= 8 and < 12 && y is >= 8 and < 12));
+        var original = await File.ReadAllBytesAsync(maskPath);
+
+        var store = new HawkwoodAnnotationStore();
+        var document = (await store.LoadAsync(imagePath))!;
+        document.Tags.Add("night");
+        await store.SaveAsync(document);
+        await FallbackSidecar.SyncAsync(document, store);
+
+        var format = (await store.LoadAsync(imagePath))!;
+        var fromSidecar = await FallbackSidecar.LoadOverAsync(imagePath, format, store);
+        fromSidecar.Tags.Clear();
+        await store.SaveAsync(fromSidecar);
+
+        Assert.Equal(original, await File.ReadAllBytesAsync(maskPath));
+    }
+
+    [Fact]
+    public void CanStore_RotatedWoodlog_IsFalse()
+    {
+        var document = new ImageDocument();
+        document.Annotations.Add(new Annotation { Label = "woodlog", Shape = new RotatedRectangleShape { Width = 4, Height = 2 } });
+        Assert.False(new HawkwoodAnnotationStore().CanStore(document));
+        document.Annotations[0].Label = "bark";
+        Assert.True(new HawkwoodAnnotationStore().CanStore(document));
     }
 }

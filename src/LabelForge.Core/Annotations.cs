@@ -152,15 +152,22 @@ public sealed class RotatedRectangleShape : AnnotationShape
     }
 
     /// <summary>Drags corner <paramref name="corner"/> to <paramref name="point"/>; the opposite corner and the angle stay.</summary>
-    public void ResizeFromCorner(int corner, Point2D point)
+    public void ResizeFromCorner(int corner, Point2D point) => ResizeBetween(Points[(corner + 2) % 4], point);
+
+    /// <summary>
+    /// Spans the box between a fixed <paramref name="anchor"/> (the opposite corner, taken once when the drag starts)
+    /// and <paramref name="point"/>, keeping the angle. Dragging past the anchor flips the box, never to a negative size.
+    /// </summary>
+    public void ResizeBetween(Point2D anchor, Point2D point)
     {
-        var opposite = ToLocal(Points[(corner + 2) % 4]);
+        var opposite = ToLocal(anchor);
         var dragged = ToLocal(point);
         var center = ToWorld((opposite.X + dragged.X) / 2, (opposite.Y + dragged.Y) / 2);
         Width = Math.Max(MinSize, Math.Abs(dragged.X - opposite.X)); // dragging past the opposite corner flips, never negative
         Height = Math.Max(MinSize, Math.Abs(dragged.Y - opposite.Y));
         (CenterX, CenterY) = (center.X, center.Y);
     }
+
 
     /// <summary>Turns the box so its top edge faces <paramref name="point"/> (the rotate handle sits above the top edge).</summary>
     public void RotateTowards(Point2D point) =>

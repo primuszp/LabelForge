@@ -1,4 +1,4 @@
-using LabelForge.Core;
+﻿using LabelForge.Core;
 
 namespace LabelForge.Core.Tests;
 
@@ -89,4 +89,18 @@ public class RotatedRectangleTests
 
     [Fact]
     public void RotateHandle_ZeroAngle_IsAboveTopEdge() => Near(new(0, -11), Box(0, 0, 4, 2, 0).RotateHandle(10));
+
+    [Fact]
+    public void ResizeBetween_RepeatedDragsPastAnchor_KeepAnchor()
+    {
+        var box = Box(0, 0, 10, 4, 30);
+        var anchor = box.Points[0];
+        var far = box.Points[2];
+        box.ResizeBetween(anchor, new Point2D(anchor.X - 3, anchor.Y - 2)); // flipped past the anchor
+        box.ResizeBetween(anchor, far);                                      // and back
+        Assert.Equal(10, box.Width, Precision);
+        Assert.Equal(4, box.Height, Precision);
+        Assert.Equal(0, box.CenterX, Precision);
+        Assert.Equal(0, box.CenterY, Precision);
+    }
 }

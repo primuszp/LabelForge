@@ -417,6 +417,7 @@ public sealed class AnnotationCanvas : Canvas
                 handleAnnotation = handleHit.Value.Annotation;
                 handleIndex = handleHit.Value.HandleIndex;
                 handleKind = handleHit.Value.Kind;
+                resizeAnchor = AnchorFor(handleAnnotation, handleIndex, handleKind);
                 if (handleKind != HandleKind.InsertMidpoint)
                 {
                     SaveUndoState();
@@ -469,6 +470,7 @@ public sealed class AnnotationCanvas : Canvas
                 handleAnnotation = handleHit.Value.Annotation;
                 handleIndex = handleHit.Value.HandleIndex;
                 handleKind = handleHit.Value.Kind;
+                resizeAnchor = AnchorFor(handleAnnotation, handleIndex, handleKind);
                 if (handleKind != HandleKind.InsertMidpoint)
                     SaveUndoState();
                 foreach (var annotation in Document.Annotations)
@@ -654,7 +656,10 @@ public sealed class AnnotationCanvas : Canvas
             }
             else
             {
-                MoveHandleTo(handleAnnotation, handleIndex, point);
+                if (resizeAnchor is { } anchor && handleAnnotation.Shape is RotatedRectangleShape resized)
+                    resized.ResizeBetween(anchor, point);
+                else
+                    MoveHandleTo(handleAnnotation, handleIndex, point);
             }
 
             Document.IsDirty = true;
@@ -753,6 +758,7 @@ public sealed class AnnotationCanvas : Canvas
             handleAnnotation = null;
             handleIndex = -1;
             handleKind = HandleKind.Vertex;
+            resizeAnchor = null;
             pendingInsertedVertex = null;
             selectionBox = null;
             ReleaseMouseCapture();
@@ -1084,6 +1090,12 @@ public sealed class AnnotationCanvas : Canvas
                 break;
         }
     }
+
+    /// <summary>The corner opposite a grabbed rotated-box corner, fixed for the whole drag so a flip cannot lose it.</summary>
+    private Point2D? resizeAnchor;
+
+    private static Point2D? AnchorFor(Annotation annotation, int index, HandleKind kind) =>
+        annotation.Shape is RotatedRectangleShape box && kind == HandleKind.Vertex && index < 4 ? box.Points[(index + 2) % 4] : null;
 
     private const double RotateSnapDegrees = 15;
     private const double RotateHandlePixels = 24;

@@ -128,8 +128,16 @@ public sealed class HawkwoodAnnotationStore : IAnnotationStorePlugin
 
     bool IAnnotationStorePlugin.HasAnnotations(string imagePath) => HasSidecars(imagePath);
 
-    /// <summary>Every shape goes to the sidecars or the extra JSON; image-level tags have no place.</summary>
-    public bool CanStore(ImageDocument document) => document.Tags.Count == 0;
+    /// <summary>Image-level tags have no place, and woodlog/antiwoodlog sidecars are axis-aligned boxes.</summary>
+    public bool CanStore(ImageDocument document) =>
+        document.Tags.Count == 0
+        && document.Annotations.All(a => a.Label == MaskLabel || !IsHawkwoodLabel(a.Label) || a.Shape is RectangleShape); // wood sidecars hold boxes only
+
+    /// <summary>A document standing in for a loaded one keeps its "mask unchanged" state, so an untouched PNG is not re-rasterized.</summary>
+    internal static void AdoptMaskState(ImageDocument loaded, ImageDocument replacement)
+    {
+        if (loadedMasks.TryGetValue(loaded, out var signature)) loadedMasks.AddOrUpdate(replacement, signature);
+    }
 
     public async Task<ImageDocument?> LoadAsync(string imagePath, CancellationToken cancellationToken = default)
     {

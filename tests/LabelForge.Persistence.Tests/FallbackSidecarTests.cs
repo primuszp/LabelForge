@@ -1,4 +1,4 @@
-using LabelForge.Core;
+﻿using LabelForge.Core;
 using LabelForge.Persistence;
 
 namespace LabelForge.Persistence.Tests;
@@ -60,5 +60,40 @@ public sealed class FallbackSidecarTests : IDisposable
         var doc = Doc(Ellipse());
         Assert.False(await FallbackSidecar.SyncAsync(doc, null));
         Assert.False(FallbackSidecar.Exists(doc.Image!.FilePath));
+    }
+
+    private async Task<(ImageDocument Format, string LabelPath)> YoloImageWithSidecar()
+    {
+        var image = Path.Combine(root, "a.png");
+        File.WriteAllText(image, "");
+        var labelPath = Path.Combine(root, "a.txt");
+        File.WriteAllText(labelPath, "");
+        File.SetLastWriteTimeUtc(labelPath, DateTime.UtcNow.AddMinutes(-5));
+        await FallbackSidecar.SyncAsync(Doc(Ellipse()), yolo);
+        return (new ImageDocument { Image = new ImageInfo(image, 100, 50), AnnotationFilePath = labelPath }, labelPath);
+    }
+
+    [Fact]
+    public async Task LoadOver_KeepsTheFormatFilePath()
+    {
+        var (format, labelPath) = await YoloImageWithSidecar();
+        var loaded = await FallbackSidecar.LoadOverAsync(format.Image!.FilePath, format, yolo);
+        Assert.NotSame(format, loaded);
+        Assert.Equal(labelPath, loaded.AnnotationFilePath);
+    }
+
+    [Fact]
+    public async Task LoadOver_FormatFileNewer_IgnoresSidecar()
+    {
+        var (format, labelPath) = await YoloImageWithSidecar();
+        File.SetLastWriteTimeUtc(labelPath, DateTime.UtcNow.AddMinutes(5)); // edited by another tool after our save
+        Assert.Same(format, await FallbackSidecar.LoadOverAsync(format.Image!.FilePath, format, yolo));
+    }
+
+    [Fact]
+    public async Task LoadOver_LabelMeFormat_IgnoresSidecar()
+    {
+        var (format, _) = await YoloImageWithSidecar();
+        Assert.Same(format, await FallbackSidecar.LoadOverAsync(format.Image!.FilePath, format, new LabelMeAnnotationStorePlugin()));
     }
 }

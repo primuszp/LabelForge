@@ -1,4 +1,4 @@
-using LabelForge.Core;
+﻿using LabelForge.Core;
 
 namespace LabelForge.Persistence;
 
@@ -23,6 +23,28 @@ public static class FallbackSidecar
         document.Image = new ImageInfo(imagePath, document.Image?.Width ?? 0, document.Image?.Height ?? 0);
         document.AnnotationFilePath = null;
         return document;
+    }
+
+    /// <summary>
+    /// The document to edit: the sidecar when it is current, else <paramref name="formatDocument"/>.
+    /// The sidecar takes over the format's file path (so saves keep going to the format) and HAWKwood's mask state.
+    /// </summary>
+    public static async Task<ImageDocument> LoadOverAsync(string imagePath, ImageDocument formatDocument, IAnnotationStorePlugin? store,
+        CancellationToken cancellationToken = default)
+    {
+        if (store is null || store.Id == "labelme") return formatDocument; // LabelMe holds everything; a leftover sidecar must not override it
+        var path = PathFor(imagePath);
+        if (!File.Exists(path)) return formatDocument;
+        // A per-image format file written after the sidecar was edited elsewhere: it wins. COCO is exempt,
+        // its shared JSON is flushed later than every sidecar by design.
+        if (store is not CocoDatasetStore && formatDocument.AnnotationFilePath is { } formatFile && File.Exists(formatFile)
+            && File.GetLastWriteTimeUtc(formatFile) > File.GetLastWriteTimeUtc(path))
+            return formatDocument;
+
+        var sidecar = await TryLoadAsync(imagePath, cancellationToken) ?? formatDocument;
+        sidecar.AnnotationFilePath = formatDocument.AnnotationFilePath;
+        if (store is HawkwoodAnnotationStore) HawkwoodAnnotationStore.AdoptMaskState(formatDocument, sidecar);
+        return sidecar;
     }
 
     /// <summary>Writes the fallback when <paramref name="store"/> cannot hold the document, deletes a stale one otherwise.</summary>

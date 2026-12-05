@@ -592,7 +592,7 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task<(ImageDocument Document, IAnnotationStorePlugin? Plugin)> LoadDocumentAsync(string imagePath)
     {
         var (document, plugin) = await LoadFormatDocumentAsync(imagePath);
-        return (await FallbackSidecar.TryLoadAsync(imagePath) ?? document, plugin);
+        return (await FallbackSidecar.LoadOverAsync(imagePath, document, plugin), plugin);
     }
 
     private async Task<(ImageDocument Document, IAnnotationStorePlugin? Plugin)> LoadFormatDocumentAsync(string imagePath)

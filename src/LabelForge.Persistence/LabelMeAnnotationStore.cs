@@ -149,7 +149,7 @@ public sealed class LabelMeAnnotationStore
         AnnotationShape shape = (dto.SnakeShapeType ?? dto.ShapeType) switch
         {
             "rotation" when points.Count >= 4 => RotatedRectangleShape.FromCorners(points),
-            "rectangle" when points.Count >= 2 => new RectangleShape(points[0], points[1]),
+            "rectangle" when points.Count >= 2 => RectangleAround(points), // LabelMe writes 2 corners, X-AnyLabeling 4
             "point" when points.Count >= 1 => new PointShape { Point = points[0] },
             "line" => CreateLine(points),
             _ => CreatePolygon(points)
@@ -188,6 +188,9 @@ public sealed class LabelMeAnnotationStore
 
         return annotation;
     }
+
+    private static RectangleShape RectangleAround(IReadOnlyList<Point2D> points) =>
+        new(new Point2D(points.Min(p => p.X), points.Min(p => p.Y)), new Point2D(points.Max(p => p.X), points.Max(p => p.Y)));
 
     private static PolygonShape CreatePolygon(IEnumerable<Point2D> points)
     {
