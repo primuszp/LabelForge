@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LabelForge.Tools;
 
@@ -9,6 +9,8 @@ public sealed partial class StatusBarViewModel : ObservableObject
     [ObservableProperty] private string toolText = string.Empty;
     [ObservableProperty] private string cursorText = string.Empty;
     [ObservableProperty] private string countText = string.Empty;
+    /// <summary>Set while a background save has failed; null hides the error and its retry button.</summary>
+    [ObservableProperty] private string? saveErrorText;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ZoomText))] private double zoom = 1;
 
     public string ZoomText => $"{Zoom * 100:F0}%";

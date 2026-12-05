@@ -1,4 +1,4 @@
-<UserControl x:Class="LabelForge.App.Controls.AppStatusBar"
+﻿<UserControl x:Class="LabelForge.App.Controls.AppStatusBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Height="26"
@@ -37,8 +37,24 @@
                        Style="{StaticResource TextStatusStyle}"
                        Margin="4,0,0,0"/>
 
-            <!-- Spacer -->
-            <TextBlock Grid.Column="3"/>
+            <!-- Background save error (hidden while SaveErrorText is null) -->
+            <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SaveErrorText}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Text="{Binding SaveErrorText}" Style="{StaticResource TextStatusStyle}"
+                           Foreground="{StaticResource DangerRedBrush}" TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding SaveErrorText}" MaxWidth="420"/>
+                <Button Content="{DynamicResource Status.Retry}" Style="{StaticResource GhostButtonStyle}"
+                        Margin="6,0,0,0" Padding="6,0" FontSize="11"
+                        Command="{Binding DataContext.RetrySavesCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+            </StackPanel>
 
             <!-- Crosshair icon for cursor position -->
             <Path Grid.Column="4"

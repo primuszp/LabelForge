@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.IO;
 using System.Windows.Media.Imaging;
@@ -23,7 +23,11 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ProjectService projectService = new();
     private readonly LabelMappingService labelMappingService;
     private readonly AiJobService aiJobService = new();
-    private readonly SemaphoreSlim navigationGate = new(1, 1);
+    private readonly ImageCache imageCache = new();
+    private readonly SaveQueue saveQueue = new();
+    // Documents whose background save failed: shown from memory, never re-read from the stale file.
+    private readonly Dictionary<string, (ImageDocument Doc, IAnnotationStorePlugin? Plugin)> unsavedDocuments = new(StringComparer.OrdinalIgnoreCase);
+    private CancellationTokenSource? navigationCts;
     private CocoDatasetStore? activeCocoDataset;
     private Sam3OnnxSegmentor? sam3Segmentor;
     private string? sam3ModelDirectory;
@@ -42,6 +46,9 @@ public sealed partial class MainViewModel : ObservableObject
         Metadata.Changed += (_, _) => UpdateTitle();
         Review.Changed += (_, _) => UpdateTitle();
         Dataset.ImageNavigated += async (_, entry) => await NavigateToImageAsync(entry);
+        saveQueue.SaveSucceeded += (_, key) => OnBackgroundSaveSucceeded(key);
+        saveQueue.SaveFailed += (_, e) => Status.SaveErrorText = string.Format(
+            Localize("Status.SaveFailed", "Save failed: {0}"), $"{Path.GetFileName(e.Key)} – {e.Error.Message}");
         projectService.ProjectChanged += (_, _) => OnProjectChanged();
         Status.SetTool(AnnotationTool.Select);
         OnDocumentChanged(null, document);
@@ -277,7 +284,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        ShowDocument(imagePath, loaded, storePluginRegistry.FindById("labelme"));
+        ShowDocument(imagePath, await imageCache.GetAsync(imagePath), loaded, storePluginRegistry.FindById("labelme"));
     }
 
     // ── Save ──
@@ -310,26 +317,62 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        await SaveDocumentAsync();
+        await SaveDocumentAsync(Document, currentDocumentPlugin);
         if (activeCocoDataset is not null) await activeCocoDataset.FlushAsync();
         AfterSave();
     }
 
-    private async Task AutoSaveIfDirtyAsync()
+    /// <summary>Queues the current document for a background save; the caller does not wait for it.</summary>
+    private void QueueSaveIfDirty()
     {
         if (!Document.IsDirty || Document.Image is null) return;
         // A fresh image has no sidecar yet: save it with the active plugin, or as LabelMe JSON next to the image.
         if (Document.AnnotationFilePath is null && currentDocumentPlugin is null)
             currentDocumentPlugin = activeImportPlugin ?? storePluginRegistry.FindById("labelme");
-        await SaveDocumentAsync();
-        AfterSave();
+        var doc = Document;
+        var plugin = currentDocumentPlugin;
+        var key = doc.Image.FilePath;
+        doc.IsDirty = false; // the queue owns it now; a later edit sets it again and queues another save
+        unsavedDocuments[key] = (doc, plugin);
+        SetUnsaved(key, true);
+        saveQueue.Enqueue(key, async () =>
+        {
+            await SaveDocumentAsync(doc, plugin);
+            if (unsavedDocuments.TryGetValue(key, out var kept) && ReferenceEquals(kept.Doc, doc)) unsavedDocuments.Remove(key);
+        });
     }
 
-    private async Task SaveDocumentAsync()
+    private void OnBackgroundSaveSucceeded(string key)
     {
-        if (currentDocumentPlugin is not null) await currentDocumentPlugin.SaveAsync(Document);
-        else if (IsHawkwoodDocument(Document)) await hawkwoodAnnotationStore.SaveAsync(Document);
-        else await annotationStore.SaveAsync(Document, Document.AnnotationFilePath!); // no plugin => path was set
+        SetUnsaved(key, false);
+        Dataset.RefreshAnnotationState(key);
+        if (!saveQueue.HasFailures) Status.SaveErrorText = null;
+    }
+
+    private void SetUnsaved(string key, bool value)
+    {
+        var entry = Dataset.Images.FirstOrDefault(e => string.Equals(e.FilePath, key, StringComparison.OrdinalIgnoreCase));
+        if (entry is not null) entry.IsUnsaved = value;
+    }
+
+    [RelayCommand]
+    private Task RetrySavesAsync() => saveQueue.RetryFailedAsync();
+
+    /// <summary>Queues the current document and waits for every background save. False (after a warning) when one failed.</summary>
+    private async Task<bool> FlushSavesAsync(string failureMessage)
+    {
+        QueueSaveIfDirty();
+        if (await saveQueue.FlushAsync()) return true;
+        var files = string.Join("\n", saveQueue.FailedKeys.Select(Path.GetFileName));
+        dialogs.ShowMessage($"{failureMessage}\n{files}", kind: MessageKind.Warning);
+        return false;
+    }
+
+    private async Task SaveDocumentAsync(ImageDocument doc, IAnnotationStorePlugin? plugin)
+    {
+        if (plugin is not null) await plugin.SaveAsync(doc);
+        else if (IsHawkwoodDocument(doc)) await hawkwoodAnnotationStore.SaveAsync(doc);
+        else await annotationStore.SaveAsync(doc, doc.AnnotationFilePath!); // no plugin => path was set
     }
 
     private void AfterSave()
@@ -342,9 +385,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Saves the current image and flushes/closes the open COCO dataset before switching to another source.</summary>
     private async Task<bool> LeaveCurrentSourceAsync()
     {
+        if (!await FlushSavesAsync("A mentés nem sikerült, a váltás megszakítva:")) return false;
         try
         {
-            await AutoSaveIfDirtyAsync();
             if (activeCocoDataset is not null)
             {
                 await activeCocoDataset.FlushAsync();
@@ -363,6 +406,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Asks about unsaved work, saves, and releases resources. False keeps the window open.</summary>
     public async Task<bool> PrepareCloseAsync()
     {
+        if (!await FlushSavesAsync("A mentés nem sikerült, az ablak nyitva marad:")) return false;
         try
         {
             if (Document.IsDirty || activeCocoDataset?.IsDirty == true)
@@ -396,69 +440,66 @@ public sealed partial class MainViewModel : ObservableObject
 
     private async Task NavigateToImageAsync(DatasetImageEntry entry)
     {
-        await navigationGate.WaitAsync();
+        // Latest request wins: a newer navigation cancels this one before it shows anything.
+        navigationCts?.Cancel();
+        var cts = navigationCts = new CancellationTokenSource();
         try
         {
-            await AutoSaveIfDirtyAsync();
-            await LoadImageAsync(entry.FilePath);
+            QueueSaveIfDirty();
+            await LoadImageAsync(entry.FilePath, cts.Token);
+            imageCache.Prefetch(Dataset.GetNeighbourPaths(2));
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!cts.IsCancellationRequested)
         {
             dialogs.ShowMessage($"A kép nem nyitható meg:\n{ex.Message}", kind: MessageKind.Warning);
         }
-        finally
+        catch (Exception)
         {
-            navigationGate.Release();
+            // superseded by a newer navigation: its outcome no longer matters
         }
     }
 
-    private async Task LoadImageAsync(string imagePath)
+    private async Task LoadImageAsync(string imagePath, CancellationToken ct = default)
+    {
+        await saveQueue.WaitForAsync(imagePath); // never read a file whose save is still running
+        ct.ThrowIfCancellationRequested();
+        var bitmapLoad = imageCache.GetAsync(imagePath, ct);
+        var (document, plugin) = unsavedDocuments.TryGetValue(imagePath, out var kept) ? kept : await LoadDocumentAsync(imagePath);
+        var bitmap = await bitmapLoad;
+        ct.ThrowIfCancellationRequested();
+        ShowDocument(imagePath, bitmap, document, plugin);
+    }
+
+    private async Task<(ImageDocument Document, IAnnotationStorePlugin? Plugin)> LoadDocumentAsync(string imagePath)
     {
         if (activeImportPlugin is not null)
-        {
-            ShowDocument(imagePath, await activeImportPlugin.LoadAsync(imagePath) ?? new ImageDocument(), activeImportPlugin);
-            return;
-        }
+            return (await activeImportPlugin.LoadAsync(imagePath) ?? new ImageDocument(), activeImportPlugin);
 
         var jsonPath = Path.ChangeExtension(imagePath, ".json");
         if (File.Exists(jsonPath))
         {
             var loaded = await annotationStore.LoadAsync(jsonPath);
             loaded.AnnotationFilePath = jsonPath;
-            ShowDocument(imagePath, loaded, storePluginRegistry.FindById("labelme"));
-            return;
+            return (loaded, storePluginRegistry.FindById("labelme"));
         }
 
         if (hawkwoodAnnotationStore.HasSidecars(imagePath) && await hawkwoodAnnotationStore.LoadAsync(imagePath) is { } hawkwood)
-        {
-            ShowDocument(imagePath, hawkwood, storePluginRegistry.FindById("hawkwood"));
-            return;
-        }
+            return (hawkwood, storePluginRegistry.FindById("hawkwood"));
 
-        ShowDocument(imagePath, new ImageDocument(), null);
+        return (new ImageDocument(), null);
     }
 
-    private void ShowDocument(string imagePath, ImageDocument loaded, IAnnotationStorePlugin? plugin)
+    private void ShowDocument(string imagePath, BitmapSource bitmap, ImageDocument loaded, IAnnotationStorePlugin? plugin)
     {
-        var bitmap = LoadBitmap(imagePath);
+        // Edits made on the outgoing image while this one was loading.
+        if (!ReferenceEquals(Document, loaded)) QueueSaveIfDirty();
         loaded.Image = new ImageInfo(imagePath, bitmap.PixelWidth, bitmap.PixelHeight);
-        loaded.IsDirty = false;
+        if (!unsavedDocuments.ContainsKey(imagePath)) loaded.IsDirty = false;
         Image = bitmap;
         Document = loaded;
         currentDocumentPlugin = plugin;
         UpdateTitle();
         Editor?.FitImageToWindow();
-    }
-
-    private static BitmapImage LoadBitmap(string path)
-    {
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.UriSource = new Uri(path, UriKind.Absolute);
-        bitmap.EndInit();
-        bitmap.Freeze();
-        return bitmap;
     }
 
     // ── Edit ──
@@ -802,4 +843,7 @@ public sealed partial class MainViewModel : ObservableObject
         var local = Path.Combine(Path.GetDirectoryName(jsonPath) ?? string.Empty, imagePath);
         return File.Exists(local) ? local : null;
     }
+
+    private static string Localize(string key, string fallback) =>
+        System.Windows.Application.Current?.TryFindResource(key)?.ToString() ?? fallback;
 }

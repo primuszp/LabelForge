@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
@@ -24,6 +24,7 @@ public sealed class ResettableObservableCollection<T> : ObservableCollection<T>
 public sealed class DatasetImageEntry : INotifyPropertyChanged
 {
     private bool hasAnnotations;
+    private bool isUnsaved;
 
     public string FilePath { get; init; } = string.Empty;
     public long ImageId { get; init; }
@@ -37,6 +38,13 @@ public sealed class DatasetImageEntry : INotifyPropertyChanged
     {
         get => hasAnnotations;
         set { hasAnnotations = value; OnPropertyChanged(); }
+    }
+
+    /// <summary>Edited, but its background save has not succeeded yet.</summary>
+    public bool IsUnsaved
+    {
+        get => isUnsaved;
+        set { isUnsaved = value; OnPropertyChanged(); }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -217,6 +225,19 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
         {
             NavigateTo(currentIndex + 1);
         }
+    }
+
+    /// <summary>Paths around the current image in browser order, closest first, the current one excluded.</summary>
+    public IReadOnlyList<string> GetNeighbourPaths(int radius)
+    {
+        var result = new List<string>();
+        if (currentIndex < 0) return result;
+        for (var distance = 1; distance <= radius; distance++)
+        {
+            if (currentIndex + distance < Images.Count) result.Add(Images[currentIndex + distance].FilePath);
+            if (currentIndex - distance >= 0) result.Add(Images[currentIndex - distance].FilePath);
+        }
+        return result;
     }
 
     public void RefreshAnnotationState(string imagePath)
