@@ -111,10 +111,12 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
     private readonly List<DatasetImageEntry> allEntries = [];
     private ProgressFilter progressFilter;
 
+    private (int Total, int Labeled, int Reviewed)? indexCounts; // paged dataset: counted by the index, not the loaded pages
+
     private IReadOnlyList<DatasetImageEntry> CountSource => allEntries.Count > 0 ? allEntries : Images;
-    public int TotalCount => CountSource.Count;
-    public int LabeledCount => CountSource.Count(e => e.HasAnnotations);
-    public int ReviewedCount => CountSource.Count(IsReviewed);
+    public int TotalCount => indexCounts?.Total ?? CountSource.Count;
+    public int LabeledCount => indexCounts?.Labeled ?? CountSource.Count(e => e.HasAnnotations);
+    public int ReviewedCount => indexCounts?.Reviewed ?? CountSource.Count(IsReviewed);
     public string SummaryText => string.Format(Localize("Progress.Summary", "{0} / {1} labeled · {2} reviewed"),
         LabeledCount, TotalCount, ReviewedCount);
 
@@ -137,6 +139,11 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(LabeledCount));
         OnPropertyChanged(nameof(ReviewedCount));
         OnPropertyChanged(nameof(SummaryText));
+    }
+
+    public void SetUnsaved(string imagePath, bool value)
+    {
+        if (FindEntry(imagePath) is { } entry) entry.IsUnsaved = value;
     }
 
     public void UpdateWorkflowStatus(string imagePath, AnnotationWorkflowStatus status)
@@ -409,7 +416,8 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
         FolderPath = Path.GetDirectoryName(datasetPath);
         index = datasetIndex;
         hasAnnotations = null;
-        allEntries.Clear(); // paged: progress and filter work on the loaded page only
+        allEntries.Clear(); // paged: the progress filter is hidden, counts come from the index
+        indexCounts = await datasetIndex.CountAsync();
         Months.Clear();
         Months.Add(AllMonths);
         foreach (var month in await index.GetMonthsAsync()) Months.Add(month);
@@ -449,6 +457,7 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
             CanLoadMore = page.Count == PageSize;
             if (SelectedImage is null && Images.Count > 0) NavigateTo(0);
             OnPropertyChanged(nameof(PositionText));
+            RefreshProgress();
         }
         finally { IsLoading = false; }
     }
@@ -457,6 +466,7 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
     private void DetachIndex()
     {
         index = null;
+        indexCounts = null;
         CanLoadMore = false;
         OnPropertyChanged(nameof(IsIndexed));
     }
@@ -496,7 +506,11 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
         if (progressFilter != ProgressFilter.All && allEntries.Count > 0)
         {
             var filtered = Filtered(target);
-            if (!filtered.SequenceEqual(Images)) Images.ReplaceAll(filtered);
+            var keep = filtered.ToHashSet();
+            var leaving = Images.Where(e => !keep.Contains(e)).ToList();
+            // Usually only the image just left drops out: remove it alone, so the grouped list keeps its expanded groups.
+            if (Images.Count - leaving.Count == filtered.Count) foreach (var entry in leaving) Images.Remove(entry);
+            else Images.ReplaceAll(filtered);
         }
         SelectedImage = target;
     }

@@ -1,4 +1,4 @@
-using LabelForge.Core;
+﻿using LabelForge.Core;
 using LabelForge.Persistence;
 using StbImageWriteSharp;
 
@@ -57,7 +57,7 @@ public sealed class YoloAnnotationStoreTests : IDisposable
     [Fact]
     public async Task Load_SkipsMalformedLines()
     {
-        var (image, _) = StandardLayout("", "0 0.5", "x 0.1 0.1 0.1 0.1", "7 0.5 0.5 0.2 0.4", "0 0.5 0.5 0.2 0.4");
+        var (image, _) = StandardLayout("", "0 0.5", "x 0.1 0.1 0.1 0.1", "0 0.5 0.5 0.2 0.4");
         Assert.Single((await store.LoadAsync(image))!.Annotations);
     }
 
@@ -144,5 +144,67 @@ public sealed class YoloAnnotationStoreTests : IDisposable
         WritePng(image, 4, 4);
         File.WriteAllText(Path.Combine(root, "x.txt"), "");
         Assert.Equal(Path.Combine(root, "x.txt"), store.FindLabelPath(image));
+    }
+
+    [Fact]
+    public async Task Load_UnknownClassId_KeepsLineUnderPlaceholder_AndSaveKeepsIndex()
+    {
+        var (image, label) = StandardLayout("3 0.5 0.5 0.2 0.4");
+        var doc = (await store.LoadAsync(image))!;
+        Assert.Equal("class_3", Assert.Single(doc.Annotations).Label);
+        await store.SaveAsync(doc);
+        Assert.StartsWith("3 ", Assert.Single(File.ReadAllLines(label)));
+    }
+
+    [Fact]
+    public async Task Save_NoClassFile_SplitsShareOneClassList()
+    {
+        var train = Path.Combine(root, "images", "train", "a.png");
+        var val = Path.Combine(root, "images", "val", "b.png");
+        WritePng(train, 10, 10);
+        WritePng(val, 10, 10);
+        _ = store.GetClassNames(val); // val's source is cached before any class file exists
+
+        foreach (var (image, name) in new[] { (train, "car"), (val, "person") })
+        {
+            var doc = new ImageDocument { Image = new ImageInfo(image, 10, 10) };
+            doc.Annotations.Add(new Annotation { Label = name, Shape = new RectangleShape { X = 1, Y = 1, Width = 2, Height = 2 } });
+            await store.SaveAsync(doc);
+        }
+
+        Assert.Equal(["car", "person"], File.ReadAllLines(Path.Combine(root, "classes.txt")));
+    }
+
+    [Fact]
+    public async Task Save_LabelDiffersOnlyInCase_UsesExistingIndex()
+    {
+        var (image, label) = StandardLayout();
+        File.WriteAllLines(Path.Combine(root, "classes.txt"), ["Car", "person"]);
+        var doc = new ImageDocument { Image = new ImageInfo(image, 100, 50) };
+        doc.Annotations.Add(new Annotation { Label = "car ", Shape = new RectangleShape { X = 1, Y = 1, Width = 5, Height = 5 } });
+        await store.SaveAsync(doc);
+        Assert.StartsWith("0 ", Assert.Single(File.ReadAllLines(label)));
+        Assert.Equal(["Car", "person"], File.ReadAllLines(Path.Combine(root, "classes.txt")));
+    }
+
+    [Fact]
+    public void ClearCache_RereadsEditedClassFile()
+    {
+        var (image, _) = StandardLayout();
+        Assert.Equal(["car", "person"], store.GetClassNames(image));
+        File.WriteAllLines(Path.Combine(root, "classes.txt"), ["truck"]);
+        store.ClearCache();
+        Assert.Equal(["truck"], store.GetClassNames(image));
+    }
+
+    [Fact]
+    public void FindLabelPath_LabelsFolderNextToImages()
+    {
+        var image = Path.Combine(root, "a.png");
+        WritePng(image, 4, 4);
+        var label = Path.Combine(root, "labels", "a.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(label)!);
+        File.WriteAllText(label, "");
+        Assert.Equal(label, store.FindLabelPath(image));
     }
 }

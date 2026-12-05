@@ -1,4 +1,4 @@
-using Microsoft.Data.Sqlite;
+﻿using Microsoft.Data.Sqlite;
 using LabelForge.Core;
 
 namespace LabelForge.Persistence;
@@ -75,6 +75,18 @@ public sealed class DatasetIndex : IAsyncDisposable
             reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(4),
             (AnnotationWorkflowStatus)reader.GetInt32(5), (DatasetSplit)reader.GetInt32(6), (ImageQualityStatus)reader.GetInt32(7)));
         return result;
+    }
+
+    /// <summary>Whole-dataset progress: all images, images with annotations, reviewed or approved images.</summary>
+    public async Task<(int Total, int Labeled, int Reviewed)> CountAsync(CancellationToken cancellationToken = default)
+    {
+        var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*), TOTAL(has_annotations), TOTAL(status IN ($reviewed,$approved)) FROM images";
+        command.Parameters.AddWithValue("$reviewed", (int)AnnotationWorkflowStatus.Reviewed);
+        command.Parameters.AddWithValue("$approved", (int)AnnotationWorkflowStatus.Approved);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
+        return (reader.GetInt32(0), (int)reader.GetDouble(1), (int)reader.GetDouble(2));
     }
 
     public async Task UpdateWorkflowAsync(long imageId, AnnotationWorkflowStatus status, string? reviewer,

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using LabelForge.Core;
 
@@ -35,6 +35,18 @@ public sealed partial class YoloAnnotationStore : IAnnotationStorePlugin
         return File.Exists(path) ? path : null;
     }
 
+    private const int MaxPlaceholderClassId = 9999;
+
+    /// <summary>Forgets cached class lists so edits made outside the app are picked up on the next open.</summary>
+    public void ClearCache()
+    {
+        lock (gate)
+        {
+            sourceByDirectory.Clear();
+            sourceByFile.Clear();
+        }
+    }
+
     public IReadOnlyList<string> GetClassNames(string imagePath)
     {
         var source = GetSource(imagePath);
@@ -47,13 +59,34 @@ public sealed partial class YoloAnnotationStore : IAnnotationStorePlugin
         if (labelPath is null) return null;
 
         var (width, height) = ReadImageSize(imagePath);
-        var names = GetClassNames(imagePath);
+        var lines = await File.ReadAllLinesAsync(labelPath, cancellationToken);
+        var names = NamesCovering(GetSource(imagePath), lines);
         var document = new ImageDocument { Image = new ImageInfo(imagePath, width, height), AnnotationFilePath = labelPath };
-        foreach (var line in await File.ReadAllLinesAsync(labelPath, cancellationToken))
+        foreach (var line in lines)
         {
             if (ParseLine(line, names, width, height) is { } annotation) document.Annotations.Add(annotation);
         }
         return document;
+    }
+
+    /// <summary>
+    /// The class list, padded with "class_N" placeholders for ids the class file does not name,
+    /// so such lines load and save back with their original index instead of being dropped.
+    /// </summary>
+    private List<string> NamesCovering(ClassSource source, IEnumerable<string> lines)
+    {
+        var maxId = -1;
+        foreach (var line in lines)
+        {
+            var first = line.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            if (int.TryParse(first, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) && id <= MaxPlaceholderClassId)
+                maxId = Math.Max(maxId, id);
+        }
+        lock (gate)
+        {
+            for (var i = source.Names.Count; i <= maxId; i++) source.Names.Add($"class_{i}");
+            return source.Names.ToList();
+        }
     }
 
     public async Task SaveAsync(ImageDocument document, CancellationToken cancellationToken = default)
@@ -67,10 +100,11 @@ public sealed partial class YoloAnnotationStore : IAnnotationStorePlugin
             var before = source.Names.Count;
             foreach (var annotation in document.Annotations)
             {
-                var index = source.Names.IndexOf(annotation.Label);
+                var label = annotation.Label.Trim();
+                var index = source.Names.FindIndex(n => string.Equals(n, label, StringComparison.OrdinalIgnoreCase));
                 if (index < 0)
                 {
-                    source.Names.Add(annotation.Label); // appended only: existing indices never move
+                    source.Names.Add(label); // appended only: existing indices never move
                     index = source.Names.Count - 1;
                 }
                 lines.Add(FormatLine(index, annotation.Shape, image.Width, image.Height));
@@ -100,7 +134,10 @@ public sealed partial class YoloAnnotationStore : IAnnotationStorePlugin
             segments[i] = "labels";
             return Path.ChangeExtension(string.Join(Path.DirectorySeparatorChar, segments), ".txt");
         }
-        return Path.ChangeExtension(full, ".txt");
+        var labelsDir = Path.Combine(Path.GetDirectoryName(full)!, "labels");
+        return Directory.Exists(labelsDir)
+            ? Path.Combine(labelsDir, Path.GetFileNameWithoutExtension(full) + ".txt")
+            : Path.ChangeExtension(full, ".txt");
     }
 
     /// <summary>Where a new classes.txt goes: the dataset root above "images", or the image's folder.</summary>
@@ -131,14 +168,13 @@ public sealed partial class YoloAnnotationStore : IAnnotationStorePlugin
             if (sourceByDirectory.TryGetValue(directory, out var cached)) return cached;
 
             var file = FindClassFile(directory);
-            if (file is null || !sourceByFile.TryGetValue(file, out var source))
+            // Without a class file, every folder that would create the same classes.txt shares one list.
+            var key = file ?? DefaultClassesPath(imagePath);
+            if (!sourceByFile.TryGetValue(key, out var source))
             {
-                source = new ClassSource { FilePath = file };
-                if (file is not null)
-                {
-                    source.Names.AddRange(ReadClassFile(file));
-                    sourceByFile[file] = source;
-                }
+                source = new ClassSource { FilePath = key };
+                if (file is not null) source.Names.AddRange(ReadClassFile(file));
+                sourceByFile[key] = source;
             }
             sourceByDirectory[directory] = source;
             return source;

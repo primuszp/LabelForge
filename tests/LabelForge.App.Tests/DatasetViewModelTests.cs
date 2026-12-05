@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using LabelForge.App.ViewModels;
 using LabelForge.Core;
 using static LabelForge.App.Tests.TestImages;
@@ -83,6 +83,29 @@ public class DatasetProgressTests
         var vm = new DatasetViewModel();
         vm.LoadFolder(folder);
         return vm;
+    }
+
+    [Fact]
+    public void SetUnsaved_EntryFilteredOut_StillUpdates()
+    {
+        var vm = LoadedVm("0.png", "1.png");
+        var hidden = vm.Images[1];
+        hidden.HasAnnotations = true;
+        vm.ProgressFilter = ProgressFilter.Unlabeled;
+        vm.SetUnsaved(hidden.FilePath, true);
+        Assert.True(hidden.IsUnsaved);
+    }
+
+    [Fact]
+    public void ProgressFilter_LeavingLabeledImage_RemovesWithoutReset()
+    {
+        var vm = LoadedVm("0.png", "1.png", "2.png");
+        vm.ProgressFilter = ProgressFilter.Unlabeled;
+        vm.Images[0].HasAnnotations = true;
+        var actions = new List<System.Collections.Specialized.NotifyCollectionChangedAction>();
+        vm.Images.CollectionChanged += (_, e) => actions.Add(e.Action);
+        vm.NextCommand.Execute(null);
+        Assert.Equal([System.Collections.Specialized.NotifyCollectionChangedAction.Remove], actions);
     }
 
     [Fact]

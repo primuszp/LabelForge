@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using LabelForge.App.Services;
 
 namespace LabelForge.App.Tests;
@@ -54,5 +54,14 @@ public class WorkspaceStoreTests
         store.Upsert(Entry(@"C:\data\cars"));
         store.Remove(@"C:\data\cars");
         Assert.Empty(new WorkspaceStore(path).Recent);
+    }
+
+    [Fact]
+    public void Upsert_UnwritableLocation_DoesNotThrow()
+    {
+        var blocker = Path.GetTempFileName(); // a file where the directory should be
+        var store = new WorkspaceStore(Path.Combine(blocker, "workspaces.json"));
+        store.Upsert(Entry(@"C:\data\cars"));
+        Assert.Single(store.Recent);
     }
 }

@@ -212,7 +212,11 @@ public sealed partial class MainViewModel : ObservableObject
         projectService.ApplyToLabelService(labelService);
         Labels.SyncFromService();
         if (projectService.Current?.DatasetFolder is { } folder && Directory.Exists(folder))
+        {
+            SaveWorkspaceProgress(); // the project's folder replaces the tracked one without leaving it
+            currentWorkspace = null;
             Dataset.LoadFolder(folder);
+        }
         UpdateTitle();
     }
 
@@ -281,13 +285,16 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (format.Id == "coco" && format.DatasetFile is { } cocoFile)
         {
-            await OpenCocoAsync(cocoFile);
+            if (!await OpenCocoAsync(cocoFile)) return; // a failed open must not record another folder's progress
         }
         else
         {
             activeImportPlugin = format.Id == "labelme" ? null : storePluginRegistry.FindById(format.Id);
             if (activeImportPlugin is YoloAnnotationStore yolo)
+            {
+                yolo.ClearCache(); // class files may have been edited outside the app
                 AddMissingLabels(yolo.GetClassNames(Path.Combine(folderPath, "_"))); // "_": class files are searched from the root up
+            }
             if (activeImportPlugin is null)
             {
                 Dataset.LoadFolder(folderPath);
@@ -346,7 +353,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Opens a COCO dataset file; the caller has already left the previous source.</summary>
-    private async Task OpenCocoAsync(string path)
+    private async Task<bool> OpenCocoAsync(string path)
     {
         using var progress = dialogs.ShowProgress();
         try
@@ -360,10 +367,12 @@ public sealed partial class MainViewModel : ObservableObject
             Labels.SyncFromService();
             if (store.Index is null) throw new InvalidOperationException("A dataset index nem jott letre.");
             await Dataset.LoadIndexedDatasetAsync(path, store.Index);
+            return true;
         }
         catch (Exception exception)
         {
             dialogs.ShowMessage(exception.Message, "COCO dataset", MessageKind.Error);
+            return false;
         }
     }
 
@@ -456,11 +465,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (!saveQueue.HasFailures) Status.SaveErrorText = null;
     }
 
-    private void SetUnsaved(string key, bool value)
-    {
-        var entry = Dataset.Images.FirstOrDefault(e => string.Equals(e.FilePath, key, StringComparison.OrdinalIgnoreCase));
-        if (entry is not null) entry.IsUnsaved = value;
-    }
+    private void SetUnsaved(string key, bool value) => Dataset.SetUnsaved(key, value);
 
     [RelayCommand]
     private Task RetrySavesAsync() => saveQueue.RetryFailedAsync();

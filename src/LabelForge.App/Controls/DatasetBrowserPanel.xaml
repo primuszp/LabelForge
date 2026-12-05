@@ -51,6 +51,7 @@
                 <TextBlock Text="{Binding SummaryText}" FontSize="10" VerticalAlignment="Center"
                            Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
                 <ComboBox Grid.Column="1" Height="24" MinWidth="96" Margin="6,0,0,0" FontSize="10"
+                          Visibility="{Binding IsIndexed, Converter={StaticResource BoolVis}, ConverterParameter=invert}"
                           ItemsSource="{Binding ProgressFilters}" DisplayMemberPath="DisplayName"
                           SelectedValuePath="Value" SelectedValue="{Binding ProgressFilter}"/>
             </Grid>
