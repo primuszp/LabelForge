@@ -1,4 +1,4 @@
-namespace LabelForge.Persistence;
+﻿namespace LabelForge.Persistence;
 
 public sealed class AnnotationStorePluginRegistry
 {
@@ -19,6 +19,7 @@ public sealed class AnnotationStorePluginRegistry
         new(
         [
             new LabelMeAnnotationStorePlugin(),
-            new HawkwoodAnnotationStore()
+            new HawkwoodAnnotationStore(),
+            new YoloAnnotationStore()
         ]);
 }
