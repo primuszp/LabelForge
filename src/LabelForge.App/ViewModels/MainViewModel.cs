@@ -334,8 +334,16 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        await SaveDocumentAsync(Document, currentDocumentPlugin);
-        if (activeCocoDataset is not null) await activeCocoDataset.FlushAsync();
+        // Through the queue, so an explicit save never overlaps a background save or COCO flush.
+        var doc = Document;
+        var plugin = currentDocumentPlugin;
+        var coco = activeCocoDataset;
+        saveQueue.Enqueue(doc.Image?.FilePath ?? doc.AnnotationFilePath, async () =>
+        {
+            await SaveDocumentAsync(doc, plugin);
+            if (coco is not null) await coco.FlushAsync();
+        });
+        if (!await saveQueue.FlushAsync()) return; // stays dirty; the status bar shows the error and offers retry
         AfterSave();
     }
 
@@ -402,6 +410,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Saves the current image and flushes/closes the open COCO dataset before switching to another source.</summary>
     private async Task<bool> LeaveCurrentSourceAsync()
     {
+        navigationCts?.Cancel(); // an image still loading from the old source must not appear after the switch
         if (!await FlushSavesAsync("A mentés nem sikerült, a váltás megszakítva:")) return false;
         try
         {
@@ -462,7 +471,7 @@ public sealed partial class MainViewModel : ObservableObject
         var cts = navigationCts = new CancellationTokenSource();
         try
         {
-            QueueSaveIfDirty();
+            // The outgoing document is queued in ShowDocument, once it is off screen and can no longer be edited.
             await LoadImageAsync(entry.FilePath, cts.Token);
             imageCache.Prefetch(Dataset.GetNeighbourPaths(2));
         }
@@ -511,7 +520,7 @@ public sealed partial class MainViewModel : ObservableObject
         // Edits made on the outgoing image while this one was loading.
         if (!ReferenceEquals(Document, loaded)) QueueSaveIfDirty();
         loaded.Image = new ImageInfo(imagePath, bitmap.PixelWidth, bitmap.PixelHeight);
-        if (!unsavedDocuments.ContainsKey(imagePath)) loaded.IsDirty = false;
+        loaded.IsDirty = unsavedDocuments.ContainsKey(imagePath); // a failed save stays visibly unsaved
         Image = bitmap;
         Document = loaded;
         currentDocumentPlugin = plugin;

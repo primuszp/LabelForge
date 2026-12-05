@@ -55,3 +55,19 @@ public class SaveQueueTests
         Assert.True(ran);
     }
 }
+
+public class SaveQueueHandlerTests
+{
+    [Fact]
+    public async Task ThrowingHandler_DoesNotBreakLaterSaves()
+    {
+        var queue = new SaveQueue();
+        queue.SaveSucceeded += (_, _) => throw new FormatException("bad translation");
+        var ran = false;
+        queue.Enqueue("a", () => Task.CompletedTask);
+        queue.Enqueue("b", () => { ran = true; return Task.CompletedTask; });
+        Assert.True(await queue.FlushAsync());
+        Assert.True(ran);
+        Assert.False(queue.IsPending("b"));
+    }
+}

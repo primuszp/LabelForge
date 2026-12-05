@@ -1260,7 +1260,17 @@ public sealed class AnnotationCanvas : Canvas
     /// <summary>Reports a finished shape and keeps the drawing tool unless <see cref="ResetToolAfterDraw"/>.</summary>
     private void CompleteDrawing(Annotation? created)
     {
-        if (created is not null) AnnotationCreated?.Invoke(this, created);
+        if (created is not null)
+        {
+            // With a sticky tool the new shape must not stay selected: number keys would relabel it instead of
+            // choosing the next class, and its handles would hijack the next shape drawn next to it.
+            if (!ResetToolAfterDraw)
+            {
+                created.IsSelected = false;
+                SelectionChanged?.Invoke(this, EventArgs.Empty);
+            }
+            AnnotationCreated?.Invoke(this, created);
+        }
         if (ResetToolAfterDraw) ActiveTool = AnnotationTool.Select;
     }
 

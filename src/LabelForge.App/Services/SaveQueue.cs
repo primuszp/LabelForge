@@ -1,4 +1,4 @@
-namespace LabelForge.App.Services;
+﻿namespace LabelForge.App.Services;
 
 /// <summary>
 /// Runs saves one after another without blocking the caller. A failed save is kept for retry and reported, never swallowed.
@@ -58,16 +58,16 @@ public sealed class SaveQueue
     {
         await Task.Yield(); // leave Enqueue's lock before running caller code
         await previous; // never faults: failures are caught below
+        Exception? error = null;
         try
         {
             await save();
             lock (gate) failedSaves.Remove(key);
-            SaveSucceeded?.Invoke(this, key);
         }
         catch (Exception ex)
         {
+            error = ex;
             lock (gate) failedSaves[key] = save;
-            SaveFailed?.Invoke(this, (key, ex));
         }
         finally
         {
@@ -79,6 +79,17 @@ public sealed class SaveQueue
                     lastSaveByKey.Remove(key);
                 }
             }
+        }
+
+        // A throwing handler must not fault the chain: every later save awaits this task.
+        try
+        {
+            if (error is null) SaveSucceeded?.Invoke(this, key);
+            else SaveFailed?.Invoke(this, (key, error));
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"SaveQueue handler failed: {ex}");
         }
     }
 }
