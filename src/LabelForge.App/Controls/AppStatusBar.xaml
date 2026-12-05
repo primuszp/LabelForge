@@ -56,6 +56,22 @@
                         Command="{Binding DataContext.RetrySavesCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
             </StackPanel>
 
+            <!-- Fallback sidecar badge: the format cannot hold everything on this image -->
+            <Border Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"
+                    Padding="6,1" CornerRadius="3" BorderThickness="1" BorderBrush="{StaticResource TextMutedBrush}"
+                    ToolTip="{DynamicResource Status.FallbackTip}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasFallbackFile}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{DynamicResource Status.Fallback}" Style="{StaticResource TextStatusStyle}"/>
+            </Border>
+
             <!-- Crosshair icon for cursor position -->
             <Path Grid.Column="4"
                   Data="M8,1 V5 M8,11 V15 M1,8 H5 M11,8 H15 M8,6 A2,2 0 1,0 8,10 A2,2 0 1,0 8,6 Z"

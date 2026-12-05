@@ -109,6 +109,14 @@ public class DatasetProgressTests
     }
 
     [Fact]
+    public void LoadFolder_FallbackOnlyImage_CountsAsLabeled()
+    {
+        File.WriteAllText(Path.Combine(folder, "0.labelforge.json"), "{}");
+        var vm = LoadedVm("0.png");
+        Assert.True(vm.Images[0].HasAnnotations);
+    }
+
+    [Fact]
     public void Counts_ReflectEntries()
     {
         var vm = LoadedVm("0.png", "1.png", "2.png");

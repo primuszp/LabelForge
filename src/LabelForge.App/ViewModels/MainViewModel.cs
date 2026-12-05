@@ -485,6 +485,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (plugin is not null) await plugin.SaveAsync(doc);
         else if (IsHawkwoodDocument(doc)) await hawkwoodAnnotationStore.SaveAsync(doc);
         else await annotationStore.SaveAsync(doc, doc.AnnotationFilePath!); // no plugin => path was set
+        var hasFallback = await FallbackSidecar.SyncAsync(doc, plugin);
+        if (ReferenceEquals(doc, Document)) Status.HasFallbackFile = hasFallback;
     }
 
     private void AfterSave()
@@ -586,7 +588,14 @@ public sealed partial class MainViewModel : ObservableObject
         ShowDocument(imagePath, bitmap, document, plugin);
     }
 
+    /// <summary>The image's document: its fallback sidecar when there is one, else the format's own; the plugin stays the format's.</summary>
     private async Task<(ImageDocument Document, IAnnotationStorePlugin? Plugin)> LoadDocumentAsync(string imagePath)
+    {
+        var (document, plugin) = await LoadFormatDocumentAsync(imagePath);
+        return (await FallbackSidecar.TryLoadAsync(imagePath) ?? document, plugin);
+    }
+
+    private async Task<(ImageDocument Document, IAnnotationStorePlugin? Plugin)> LoadFormatDocumentAsync(string imagePath)
     {
         if (activeImportPlugin is not null)
             return (await activeImportPlugin.LoadAsync(imagePath) ?? new ImageDocument(), activeImportPlugin);
@@ -616,6 +625,7 @@ public sealed partial class MainViewModel : ObservableObject
         Document = loaded;
         currentDocumentPlugin = plugin;
         Dataset.UpdateWorkflowStatus(imagePath, loaded.WorkflowStatus);
+        Status.HasFallbackFile = FallbackSidecar.Exists(imagePath);
         UpdateTitle();
         Editor?.FitImageToWindow();
     }

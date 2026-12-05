@@ -11,6 +11,7 @@ public sealed partial class StatusBarViewModel : ObservableObject
     [ObservableProperty] private string countText = string.Empty;
     /// <summary>Set while a background save has failed; null hides the error and its retry button.</summary>
     [ObservableProperty] private string? saveErrorText;
+    [ObservableProperty] private bool hasFallbackFile;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ZoomText))] private double zoom = 1;
 
     public string ZoomText => $"{Zoom * 100:F0}%";

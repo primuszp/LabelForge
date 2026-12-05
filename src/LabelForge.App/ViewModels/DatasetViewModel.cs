@@ -369,7 +369,7 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
     public async Task LoadFolderAsync(string path, IAnnotationStorePlugin plugin, IProgress<int>? progress = null)
     {
         FolderPath = path;
-        hasAnnotations = plugin.HasAnnotations;
+        hasAnnotations = p => plugin.HasAnnotations(p) || FallbackSidecar.Exists(p);
         SelectedImage = null;
         DetachIndex();
         var rootGroup = Localize("Dataset.RootGroup", "(root)"); // resources are UI-thread only
@@ -388,7 +388,7 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
                 {
                     FilePath = files[i],
                     TaskName = group?.Task ?? GroupFor(path, files[i], rootGroup),
-                    HasAnnotations = plugin.HasAnnotations(files[i])
+                    HasAnnotations = plugin.HasAnnotations(files[i]) || FallbackSidecar.Exists(files[i])
                 };
                 if (i % 50 == 0 || i == files.Length - 1)
                     progress?.Report((i + 1) * 100 / Math.Max(1, files.Length));
@@ -473,6 +473,7 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
 
     private bool HasAnnotationSidecar(string imagePath)
     {
+        if (FallbackSidecar.Exists(imagePath)) return true;
         if (hasAnnotations is not null)
         {
             return hasAnnotations(imagePath);
