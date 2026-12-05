@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using LabelForge.Core;
 using LabelForge.Persistence;
 using Microsoft.Win32;
@@ -73,6 +73,10 @@ public partial class ExportDialog : Window
             {
                 var exporter = new CocoAnnotationExporter();
                 await exporter.ExportBatchAsync([.. docs], outputFolder, orderedLabels);
+            }
+            else if (YoloClsRadio.IsChecked == true)
+            {
+                await new YoloClassificationExporter().ExportAsync(docs, outputFolder);
             }
             else if (PascalRadio.IsChecked == true)
             {

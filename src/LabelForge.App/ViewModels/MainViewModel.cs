@@ -715,6 +715,16 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void SetReviewStatus(AnnotationWorkflowStatus status) => Review.Status = status;
 
+    /// <summary>Shift+1–9: toggles the class with that hotkey as a whole-image tag. False when no class has it.</summary>
+    public bool ToggleImageTag(int hotKey)
+    {
+        if (Document.Image is null || Labels.Classes.FirstOrDefault(c => c.HotKey == hotKey) is not { } cls) return false;
+        Document.ToggleTag(cls.Name);
+        Document.IsDirty = true;
+        UpdateTitle();
+        return true;
+    }
+
     /// <summary>Single-key shortcuts; the window calls this only when no text box has focus.</summary>
     public bool HandleShortcut(System.Windows.Input.Key key)
     {

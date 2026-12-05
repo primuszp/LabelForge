@@ -445,6 +445,22 @@
                     </Grid>
                 </imageControl:ImageViewport>
 
+                <!-- Image-level tags (Shift+1–9) – top-left corner -->
+                <ItemsControl ItemsSource="{Binding Document.Tags}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                              Margin="12" IsHitTestVisible="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource PanelBgBrush}" BorderBrush="{StaticResource BorderBrush}"
+                                    BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="0,0,4,4">
+                                <TextBlock Text="{Binding}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
                 <!-- MiniMap – bottom-right corner -->
                 <controls:MiniMapOverlay x:Name="MiniMap"
                                          ImageSource="{Binding Image}"

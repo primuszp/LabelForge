@@ -25,6 +25,7 @@
     <sys:String x:Key="Format.ChoosePrompt">This folder holds several annotation formats. Which one do you work with?</sys:String>
     <sys:String x:Key="Action.Cancel">Cancel</sys:String>
     <sys:String x:Key="Workspace.Missing">Folder not found: {0}</sys:String>
+    <sys:String x:Key="Export.YoloCls">YOLO classification (one folder per image tag)</sys:String>
     <sys:String x:Key="Status.Fallback">Fallback file</sys:String>
     <sys:String x:Key="Status.FallbackTip">The format cannot hold everything; the full labelling is in the .labelforge.json file.</sys:String>
     <sys:String x:Key="Start.Title">Get started</sys:String>

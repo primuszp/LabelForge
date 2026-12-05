@@ -38,6 +38,11 @@ public partial class MainWindow : Window, IEditorView
         // Single-key shortcuts must not steal typing from text boxes, so they live here and not in Window.InputBindings.
         // The class picker popup handles its own keys.
         if (e.OriginalSource is TextBoxBase || viewModel.IsClassPickerOpen) return;
+        if (Keyboard.Modifiers == ModifierKeys.Shift && e.Key is >= Key.D1 and <= Key.D9)
+        {
+            if (viewModel.ToggleImageTag(e.Key - Key.D0)) e.Handled = true;
+            return;
+        }
         if (Keyboard.Modifiers == ModifierKeys.Shift && e.Key == Key.D)
         {
             viewModel.Dataset.NextUnlabeledCommand.Execute(null);
