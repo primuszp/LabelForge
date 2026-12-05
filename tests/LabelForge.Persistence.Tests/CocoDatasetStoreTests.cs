@@ -51,5 +51,37 @@ public sealed class CocoDatasetStoreTests : IDisposable
         store.Dispose();
     }
 
+    [Fact]
+    public async Task Save_KeepsUnchangedGeometryAndToleratesDuplicateCategoryNames()
+    {
+        File.WriteAllText(Path.Combine(directory, "one.jpg"), string.Empty);
+        var path = Path.Combine(directory, "dataset.json");
+        await File.WriteAllTextAsync(path, """
+        {
+          "images":[{"id":1,"file_name":"one.jpg","width":640,"height":480}],
+          "categories":[{"id":1,"name":"log"},{"id":2,"name":"log"}],
+          "annotations":[
+            {"id":5,"image_id":1,"category_id":2,"bbox":[0,0,50,50],"area":777,"iscrowd":0,
+             "segmentation":[[0,0,10,0,10,10],[40,40,50,40,50,50]]}
+          ]
+        }
+        """);
+
+        var store = new CocoDatasetStore();
+        await store.OpenAsync(path);
+        var document = await store.LoadAsync(Path.Combine(directory, "one.jpg"));
+        await store.SaveAsync(document!);
+        await store.FlushAsync();
+        store.Dispose();
+
+        using var json = JsonDocument.Parse(await File.ReadAllTextAsync(path));
+        var annotation = json.RootElement.GetProperty("annotations")[0];
+        Assert.Equal(777, annotation.GetProperty("area").GetDouble());
+        Assert.Equal(50, annotation.GetProperty("bbox")[2].GetDouble());
+        Assert.Equal(2, annotation.GetProperty("segmentation").GetArrayLength());
+        Assert.Equal(2, annotation.GetProperty("category_id").GetInt64());
+        Assert.True(store.Images[0].HasAnnotations);
+    }
+
     public void Dispose() => Directory.Delete(directory, true);
 }

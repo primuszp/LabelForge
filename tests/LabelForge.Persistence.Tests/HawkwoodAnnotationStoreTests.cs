@@ -1,7 +1,7 @@
 using LabelForge.Core;
 using LabelForge.Persistence;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using StbImageSharp;
+using StbImageWriteSharp;
 
 namespace LabelForge.Persistence.Tests;
 
@@ -78,12 +78,7 @@ public sealed class HawkwoodAnnotationStoreTests : IDisposable
         var imagePath = Path.Combine(tempDirectory, "sample.JPG");
         File.WriteAllText(imagePath, string.Empty);
         var maskPath = Path.Combine(tempDirectory, "sample_mask2.png");
-        using (var mask = new Image<L8>(32, 24, new L8(0)))
-        {
-            for (var y = 3; y < 10; y++) for (var x = 2; x < 9; x++) mask[x, y] = new L8(255);
-            for (var y = 12; y < 21; y++) for (var x = 19; x < 29; x++) mask[x, y] = new L8(255);
-            await mask.SaveAsPngAsync(maskPath);
-        }
+        WriteMask(maskPath, 32, 24, (x, y) => (x is >= 2 and < 9 && y is >= 3 and < 10) || (x is >= 19 and < 29 && y is >= 12 and < 21));
 
         var store = new HawkwoodAnnotationStore();
         var document = await store.LoadAsync(imagePath);
@@ -93,10 +88,35 @@ public sealed class HawkwoodAnnotationStoreTests : IDisposable
         Assert.All(document.Annotations, annotation => Assert.IsType<PolygonShape>(annotation.Shape));
 
         await store.SaveAsync(document);
-        using var saved = await Image.LoadAsync<L8>(maskPath);
-        Assert.Equal(255, saved[4, 5].PackedValue);
-        Assert.Equal(255, saved[24, 16].PackedValue);
-        Assert.Equal(0, saved[14, 11].PackedValue);
+        var saved = ImageResult.FromMemory(await File.ReadAllBytesAsync(maskPath), StbImageSharp.ColorComponents.Grey);
+        Assert.Equal(255, saved.Data[5 * 32 + 4]);
+        Assert.Equal(255, saved.Data[16 * 32 + 24]);
+        Assert.Equal(0, saved.Data[11 * 32 + 14]);
+
+        // An edited mask is re-rasterized from the polygons.
+        document.Annotations.Remove(document.Annotations.First(a => a.Label == "woodlog-mask"));
+        await store.SaveAsync(document);
+        saved = ImageResult.FromMemory(await File.ReadAllBytesAsync(maskPath), StbImageSharp.ColorComponents.Grey);
+        Assert.Equal(1, new[] { saved.Data[5 * 32 + 4], saved.Data[16 * 32 + 24] }.Count(v => v == 255));
+    }
+
+    [Fact]
+    public async Task Save_KeepsUnchangedMaskAndExtraLabels()
+    {
+        var imagePath = Path.Combine(tempDirectory, "ring.JPG");
+        File.WriteAllText(imagePath, string.Empty);
+        var maskPath = Path.Combine(tempDirectory, "ring_mask2.png");
+        WriteMask(maskPath, 20, 20, (x, y) => x is >= 2 and < 18 && y is >= 2 and < 18 && !(x is >= 8 and < 12 && y is >= 8 and < 12)); // with hole
+        var original = await File.ReadAllBytesAsync(maskPath);
+
+        var store = new HawkwoodAnnotationStore();
+        var document = await store.LoadAsync(imagePath);
+        document!.Annotations.Add(new Annotation { Label = "bark", Shape = new RectangleShape { X = 1, Y = 2, Width = 3, Height = 4 } });
+        await store.SaveAsync(document);
+
+        Assert.Equal(original, await File.ReadAllBytesAsync(maskPath));
+        var reloaded = await new HawkwoodAnnotationStore().LoadAsync(imagePath);
+        Assert.Contains(reloaded!.Annotations, a => a.Label == "bark");
     }
 
     [Fact]
@@ -106,7 +126,7 @@ public sealed class HawkwoodAnnotationStoreTests : IDisposable
         Directory.CreateDirectory(s2Directory);
         var s2Image = Path.Combine(s2Directory, "sample.JPG");
         File.WriteAllText(s2Image, string.Empty);
-        using (var mask = new Image<L8>(4, 4, new L8(0))) mask.SaveAsPng(Path.Combine(s2Directory, "sample_mask2.png"));
+        WriteMask(Path.Combine(s2Directory, "sample_mask2.png"), 4, 4, (_, _) => false);
 
         var multiDirectory = Path.Combine(tempDirectory, "Multi Image Benchmark", "real", "pile", "small_overlap", "Test 1");
         Directory.CreateDirectory(multiDirectory);
@@ -123,6 +143,14 @@ public sealed class HawkwoodAnnotationStoreTests : IDisposable
         Assert.Contains("S.2 rönkvég-szegmentálás", s2.Task);
         Assert.Equal("M.1 + M.3 - Többképes felmérés", multi!.Task);
         Assert.Contains("kis átfedés - panoráma", multi.Scene);
+    }
+
+    private static void WriteMask(string path, int width, int height, Func<int, int, bool> foreground)
+    {
+        var data = new byte[width * height];
+        for (var y = 0; y < height; y++) for (var x = 0; x < width; x++) data[y * width + x] = foreground(x, y) ? (byte)255 : (byte)0;
+        using var stream = File.Create(path);
+        new ImageWriter().WritePng(data, width, height, StbImageWriteSharp.ColorComponents.Grey, stream);
     }
 
     public void Dispose()

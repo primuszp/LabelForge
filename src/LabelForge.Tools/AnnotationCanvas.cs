@@ -82,9 +82,20 @@ public sealed class AnnotationCanvas : Canvas
         set => SetValue(DocumentProperty, value);
     }
 
+    /// <summary>Bind to a counter the view model bumps when something the canvas cannot observe changed.</summary>
+    public static readonly DependencyProperty RenderRevisionProperty =
+        DependencyProperty.Register(nameof(RenderRevision), typeof(int), typeof(AnnotationCanvas),
+            new FrameworkPropertyMetadata(0, (d, _) => ((AnnotationCanvas)d).InvalidateVisual()));
+
+    public int RenderRevision
+    {
+        get => (int)GetValue(RenderRevisionProperty);
+        set => SetValue(RenderRevisionProperty, value);
+    }
+
     public static readonly DependencyProperty ActiveToolProperty =
         DependencyProperty.Register(nameof(ActiveTool), typeof(AnnotationTool), typeof(AnnotationCanvas),
-            new FrameworkPropertyMetadata(AnnotationTool.Select, OnActiveToolChanged));
+            new FrameworkPropertyMetadata(AnnotationTool.Select, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnActiveToolChanged));
 
     public AnnotationTool ActiveTool
     {
@@ -1218,7 +1229,7 @@ public sealed class AnnotationCanvas : Canvas
         foreach (var annotation in Document.Annotations) annotation.IsSelected = false;
         foreach (var source in selected)
         {
-            var clone = CloneAnnotation(source);
+            var clone = CloneAnnotation(source, newIdentity: true);
             AnnotationGeometry.Move(clone, 10, 10);
             clone.IsSelected = true;
             Document.Annotations.Add(clone);
@@ -1295,13 +1306,21 @@ public sealed class AnnotationCanvas : Canvas
     }
 
     private static List<Annotation> CloneAnnotations(IEnumerable<Annotation> annotations) =>
-        annotations.Select(CloneAnnotation).ToList();
+        annotations.Select(a => CloneAnnotation(a)).ToList();
 
-    private static Annotation CloneAnnotation(Annotation annotation)
+    private static Annotation CloneAnnotation(Annotation annotation, bool newIdentity = false)
     {
         var clone = new Annotation
         {
-            Id = annotation.Id,
+            Id = newIdentity ? Guid.NewGuid() : annotation.Id,
+            WorkflowStatus = annotation.WorkflowStatus,
+            Source = annotation.Source,
+            ParentAnnotationId = newIdentity ? annotation.Id : annotation.ParentAnnotationId,
+            Revision = newIdentity ? 1 : annotation.Revision,
+            Reviewer = annotation.Reviewer,
+            ReviewedAt = annotation.ReviewedAt,
+            ModelName = annotation.ModelName,
+            ModelVersion = annotation.ModelVersion,
             Label = annotation.Label,
             Color = annotation.Color,
             IsSelected = annotation.IsSelected,
@@ -1314,7 +1333,8 @@ public sealed class AnnotationCanvas : Canvas
             Shape = CloneShape(annotation.Shape)
         };
         foreach (var (k, v) in annotation.Attributes)
-            clone.Attributes[k] = v;
+            if (!newIdentity || !k.StartsWith("coco", StringComparison.OrdinalIgnoreCase)) // a copy must not reuse the COCO id
+                clone.Attributes[k] = v;
         return clone;
     }
 

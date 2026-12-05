@@ -78,10 +78,11 @@ public sealed class DatasetIndex : IAsyncDisposable
     }
 
     public async Task UpdateWorkflowAsync(long imageId, AnnotationWorkflowStatus status, string? reviewer,
-        CancellationToken cancellationToken = default)
+        bool hasAnnotations, CancellationToken cancellationToken = default)
     {
         var command = connection.CreateCommand();
-        command.CommandText = "UPDATE images SET status=$status,reviewer=$reviewer,reviewed_at=$at,dirty=1 WHERE image_id=$id";
+        command.CommandText = "UPDATE images SET status=$status,reviewer=$reviewer,reviewed_at=$at,has_annotations=$annotations,dirty=1 WHERE image_id=$id";
+        command.Parameters.AddWithValue("$annotations", hasAnnotations ? 1 : 0);
         command.Parameters.AddWithValue("$status", (int)status); command.Parameters.AddWithValue("$reviewer", (object?)reviewer ?? DBNull.Value);
         command.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O")); command.Parameters.AddWithValue("$id", imageId);
         await command.ExecuteNonQueryAsync(cancellationToken);

@@ -32,18 +32,17 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <!-- Count -->
-                    <TextBlock x:Name="CountLabel"
+                    <TextBlock Text="{Binding CountText}"
                                FontSize="10"
                                Foreground="{StaticResource TextMutedBrush}"
                                VerticalAlignment="Center"
                                Margin="0,0,6,0"/>
 
                     <!-- Delete selected -->
-                    <Button x:Name="DeleteSelectedButton"
-                            Style="{StaticResource IconButtonStyle}"
+                    <Button Style="{StaticResource IconButtonStyle}"
                             Width="22" Height="22"
                             ToolTip="Kijelöltek törlése (Del)"
-                            Click="DeleteSelectedOnClick">
+                            Command="{Binding DeleteSelectedCommand}">
                         <!-- Trash icon -->
                         <Path Data="M3,6 H13 M5,6 V12 H11 V6 M7,6 V10 M9,6 V10 M5,4 L5,3 H11 L11,4"
                               Stroke="{StaticResource TextMutedBrush}"
@@ -68,10 +67,16 @@
 
         <ListBox x:Name="AnnotationList"
                  Grid.Row="0"
+                 ItemsSource="{Binding Annotations}"
                  BorderThickness="0"
                  Background="Transparent"
                  SelectionChanged="AnnotationListOnSelectionChanged"
                  SelectionMode="Extended">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItemStyle}">
+                    <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+                </Style>
+            </ListBox.ItemContainerStyle>
             <ListBox.ItemTemplate>
                 <DataTemplate DataType="{x:Type core:Annotation}">
                     <Grid>
@@ -109,8 +114,7 @@
                                                      ShowLabel="False"
                                                      Width="26"
                                                      Margin="0,0,6,0"
-                                                     VerticalAlignment="Center"
-                                                     SelectedColorHexChanged="AnnotationColorChangedOnClick"/>
+                                                     VerticalAlignment="Center"/>
 
                         <!-- Label text -->
                         <TextBlock Grid.Column="2"
@@ -125,8 +129,8 @@
                                 Style="{StaticResource IconButtonStyle}"
                                 Width="20" Height="20"
                                 ToolTip="{DynamicResource Tip.ToggleVisibility}"
-                                Tag="{Binding}"
-                                Click="ToggleVisibilityOnClick">
+                                Command="{Binding DataContext.ToggleVisibilityCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                CommandParameter="{Binding}">
                             <Path Width="11" Height="11"
                                   Fill="Transparent"
                                   StrokeThickness="1.2"
@@ -150,8 +154,8 @@
                                 Style="{StaticResource IconButtonStyle}"
                                 Width="20" Height="20"
                                 ToolTip="{DynamicResource Tip.DeleteAnnotation}"
-                                Tag="{Binding}"
-                                Click="DeleteAnnotationOnClick">
+                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                CommandParameter="{Binding}">
                             <Path Data="M3,3 L13,13 M13,3 L3,13"
                                   Stroke="{StaticResource TextMutedBrush}"
                                   StrokeThickness="1.5"
@@ -167,16 +171,15 @@
         </ListBox>
 
         <!-- Annotation detail panel (visible when exactly one is selected) -->
-        <Border x:Name="DetailPanel"
-                Grid.Row="1"
-                Visibility="Collapsed"
+        <Border Grid.Row="1"
+                Visibility="{Binding HasDetail, Converter={StaticResource BoolVis}}"
                 BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="0,1,0,0"
                 Background="{StaticResource SurfaceBgBrush}">
             <ScrollViewer MaxHeight="260"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
-                <StackPanel x:Name="DetailContent" Margin="10,8,10,10">
+                <StackPanel Margin="10,8,10,10">
 
                     <!-- Standard flags -->
                     <TextBlock Text="FLAGEK"
@@ -185,23 +188,23 @@
                                Margin="0,0,0,6"/>
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                        <CheckBox x:Name="OccludedCheck"
+                        <CheckBox IsChecked="{Binding Detail.Occluded}"
                                   Content="Takart"
                                   FontSize="11"
                                   Foreground="{StaticResource TextPrimaryBrush}"
                                   Margin="0,0,12,0"
-                                  Click="FlagCheckOnClick"/>
-                        <CheckBox x:Name="TruncatedCheck"
+                                  />
+                        <CheckBox IsChecked="{Binding Detail.Truncated}"
                                   Content="Vágott"
                                   FontSize="11"
                                   Foreground="{StaticResource TextPrimaryBrush}"
                                   Margin="0,0,12,0"
-                                  Click="FlagCheckOnClick"/>
-                        <CheckBox x:Name="CrowdCheck"
+                                  />
+                        <CheckBox IsChecked="{Binding Detail.Crowd}"
                                   Content="Csoport"
                                   FontSize="11"
                                   Foreground="{StaticResource TextPrimaryBrush}"
-                                  Click="FlagCheckOnClick"/>
+                                  />
                     </StackPanel>
 
                     <!-- Confidence -->
@@ -215,21 +218,19 @@
                                    FontSize="11"
                                    Foreground="{StaticResource TextPrimaryBrush}"
                                    VerticalAlignment="Center"/>
-                        <Slider x:Name="ConfidenceSlider"
-                                Grid.Column="1"
+                        <Slider Grid.Column="1"
+                                Value="{Binding ConfidenceValue}"
                                 Minimum="0" Maximum="1"
                                 TickFrequency="0.05"
                                 Width="90"
                                 VerticalAlignment="Center"
-                                Margin="8,0,6,0"
-                                ValueChanged="ConfidenceSliderOnValueChanged"/>
-                        <TextBlock x:Name="ConfidenceLabel"
+                                Margin="8,0,6,0"/>
+                        <TextBlock Text="{Binding ConfidenceText}"
                                    Grid.Column="2"
                                    FontSize="11"
                                    Foreground="{StaticResource TextMutedBrush}"
                                    VerticalAlignment="Center"
-                                   MinWidth="32"
-                                   Text="–"/>
+                                   MinWidth="32"/>
                     </Grid>
 
                     <!-- Custom attributes section -->
@@ -251,28 +252,51 @@
                             <ColumnDefinition Width="4"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="AttrKeyBox"
-                                 Grid.Column="0"
+                        <TextBox Grid.Column="0"
+                                 Text="{Binding NewAttributeKey, UpdateSourceTrigger=PropertyChanged}"
                                  Padding="4,3"
                                  FontSize="11"
-                                 ToolTip="Kulcs"
-                                 KeyDown="AttrBoxOnKeyDown"/>
-                        <TextBox x:Name="AttrValueBox"
-                                 Grid.Column="2"
+                                 ToolTip="Kulcs">
+                            <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding AddAttributeCommand}"/></TextBox.InputBindings>
+                        </TextBox>
+                        <TextBox Grid.Column="2"
+                                 Text="{Binding NewAttributeValue, UpdateSourceTrigger=PropertyChanged}"
                                  Padding="4,3"
                                  FontSize="11"
-                                 ToolTip="Érték"
-                                 KeyDown="AttrBoxOnKeyDown"/>
+                                 ToolTip="Érték">
+                            <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding AddAttributeCommand}"/></TextBox.InputBindings>
+                        </TextBox>
                         <Button Grid.Column="4"
                                 Style="{StaticResource AccentButtonStyle}"
                                 Padding="7,3"
                                 FontSize="12"
                                 Content="+"
-                                Click="AddAttrOnClick"/>
+                                Command="{Binding AddAttributeCommand}"/>
                     </Grid>
 
                     <!-- Attribute list -->
-                    <StackPanel x:Name="AttrListPanel" Margin="0,2,0,0"/>
+                    <ItemsControl ItemsSource="{Binding DetailAttributes}" Margin="0,2,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,2,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/><ColumnDefinition Width="4"/>
+                                        <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Key}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Value}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" Width="18" Height="18" ToolTip="Törlés"
+                                            Command="{Binding DataContext.RemoveAttributeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding Key}">
+                                        <Path Data="M3,3 L13,13 M13,3 L3,13" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.5"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="Uniform" Width="7" Height="7" Fill="Transparent"/>
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
                 </StackPanel>
             </ScrollViewer>

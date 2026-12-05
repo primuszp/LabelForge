@@ -1,7 +1,7 @@
 using System.Globalization;
 using LabelForge.Core;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using StbImageSharp;
+using StbImageWriteSharp;
 
 namespace LabelForge.Persistence;
 
@@ -17,6 +17,11 @@ public sealed class HawkwoodAnnotationStore : IAnnotationStorePlugin
     private const string AntiWoodLogPrefix = "antiwoodlogs_";
     private const string WoodLogLabel = "woodlog";
     private const string AntiWoodLogLabel = "antiwoodlog";
+    private const string MaskLabel = "woodlog-mask";
+    private const string ExtraPrefix = "labelforge_";
+    // Mask polygons as loaded: the PNG is rewritten only when they change (rasterizing is lossy).
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ImageDocument, string> loadedMasks = new();
+    private readonly LabelMeAnnotationStore extraStore = new();
 
     public string Id => "hawkwood";
     public string DisplayName => "HAWKwood";
@@ -117,6 +122,7 @@ public sealed class HawkwoodAnnotationStore : IAnnotationStorePlugin
         var fileName = Path.GetFileName(imagePath);
         return File.Exists(Path.Combine(directory, $"{WoodLogPrefix}{fileName}.txt"))
             || File.Exists(Path.Combine(directory, $"{AntiWoodLogPrefix}{fileName}.txt"))
+            || File.Exists(GetExtraPath(imagePath))
             || GetMaskPath(imagePath) is not null;
     }
 
@@ -134,6 +140,11 @@ public sealed class HawkwoodAnnotationStore : IAnnotationStorePlugin
         await LoadSidecarAsync(document, imagePath, WoodLogPrefix, WoodLogLabel, cancellationToken);
         await LoadSidecarAsync(document, imagePath, AntiWoodLogPrefix, AntiWoodLogLabel, cancellationToken);
         await LoadMaskAsync(document, imagePath, cancellationToken);
+        var extraPath = GetExtraPath(imagePath);
+        if (File.Exists(extraPath))
+            foreach (var annotation in (await extraStore.LoadAsync(extraPath, cancellationToken)).Annotations)
+                document.Annotations.Add(annotation);
+        loadedMasks.AddOrUpdate(document, MaskSignature(document));
 
         document.IsDirty = false;
         return document;
@@ -149,6 +160,7 @@ public sealed class HawkwoodAnnotationStore : IAnnotationStorePlugin
         await SaveSidecarAsync(document, WoodLogPrefix, WoodLogLabel, cancellationToken);
         await SaveSidecarAsync(document, AntiWoodLogPrefix, AntiWoodLogLabel, cancellationToken);
         await SaveMaskAsync(document, cancellationToken);
+        await SaveExtraAsync(document, cancellationToken);
         document.AnnotationFilePath = document.Image.FilePath;
         document.IsDirty = false;
     }
@@ -206,6 +218,32 @@ public sealed class HawkwoodAnnotationStore : IAnnotationStorePlugin
 
         await File.WriteAllLinesAsync(path, lines, cancellationToken);
     }
+
+    // Labels the HAWKwood files cannot hold go to a LabelMe JSON beside them instead of being dropped.
+    private async Task SaveExtraAsync(ImageDocument document, CancellationToken cancellationToken)
+    {
+        var path = GetExtraPath(document.Image!.FilePath);
+        var extra = new ImageDocument { Image = document.Image };
+        foreach (var annotation in document.Annotations.Where(a => !IsHawkwoodLabel(a.Label)))
+            extra.Annotations.Add(annotation);
+        if (extra.Annotations.Count == 0)
+        {
+            if (File.Exists(path)) File.Delete(path);
+            return;
+        }
+        await extraStore.SaveAsync(extra, path, cancellationToken);
+    }
+
+    private static bool IsHawkwoodLabel(string label) =>
+        label.Equals(WoodLogLabel, StringComparison.OrdinalIgnoreCase)
+        || label.Equals(AntiWoodLogLabel, StringComparison.OrdinalIgnoreCase)
+        || label == MaskLabel;
+
+    private static string GetExtraPath(string imagePath) => GetSidecarPath(imagePath, ExtraPrefix)[..^4] + ".json";
+
+    private static string MaskSignature(ImageDocument document) => string.Join('|', document.Annotations
+        .Where(a => a.Label == MaskLabel)
+        .Select(a => string.Join(';', a.Shape.Points.Select(p => FormatNumber(p.X) + "," + FormatNumber(p.Y)))));
 
     private static string GetSidecarPath(string imagePath, string prefix)
     {
@@ -294,22 +332,22 @@ public sealed class HawkwoodAnnotationStore : IAnnotationStorePlugin
     {
         var maskPath = GetMaskPath(imagePath);
         if (maskPath is null) return;
-        using var mask = await Image.LoadAsync<L8>(maskPath, cancellationToken);
+        var mask = ImageResult.FromMemory(await File.ReadAllBytesAsync(maskPath, cancellationToken), StbImageSharp.ColorComponents.Grey);
         foreach (var contour in ExtractContours(mask))
         {
             var simplified = SimplifyClosed(contour, 2.0);
             if (simplified.Count < 3) continue;
             var polygon = new PolygonShape();
             foreach (var point in simplified) polygon.Vertices.Add(point);
-            document.Annotations.Add(new Annotation { Label = "woodlog-mask", Shape = polygon });
+            document.Annotations.Add(new Annotation { Label = MaskLabel, Shape = polygon });
         }
         document.Attributes["hawkwood_mask_path"] = maskPath;
     }
 
-    private static IReadOnlyList<IReadOnlyList<Point2D>> ExtractContours(Image<L8> mask)
+    private static IReadOnlyList<IReadOnlyList<Point2D>> ExtractContours(ImageResult mask)
     {
         var edges = new Dictionary<(int X, int Y), Queue<(int X, int Y)>>();
-        bool Foreground(int x, int y) => x >= 0 && y >= 0 && x < mask.Width && y < mask.Height && mask[x, y].PackedValue > 127;
+        bool Foreground(int x, int y) => x >= 0 && y >= 0 && x < mask.Width && y < mask.Height && mask.Data[y * mask.Width + x] > 127;
         void Add((int X, int Y) start, (int X, int Y) end)
         {
             if (!edges.TryGetValue(start, out var targets)) edges[start] = targets = new Queue<(int, int)>();
@@ -325,9 +363,9 @@ public sealed class HawkwoodAnnotationStore : IAnnotationStorePlugin
             if (!Foreground(x - 1, y)) Add((x, y + 1), (x, y));
         }
         var contours = new List<IReadOnlyList<Point2D>>();
-        while (edges.Values.Any(q => q.Count > 0))
+        foreach (var start in edges.Keys.ToList())
+        while (edges[start].Count > 0)
         {
-            var start = edges.First(e => e.Value.Count > 0).Key;
             var current = start;
             var contour = new List<Point2D>();
             do
@@ -363,17 +401,24 @@ public sealed class HawkwoodAnnotationStore : IAnnotationStorePlugin
     private static async Task SaveMaskAsync(ImageDocument document, CancellationToken cancellationToken)
     {
         if (!document.Attributes.TryGetValue("hawkwood_mask_path", out var path) || !File.Exists(path)) return;
-        using var original = await Image.LoadAsync<L8>(path, cancellationToken);
-        using var output = new Image<L8>(original.Width, original.Height, new L8(0));
-        foreach (var annotation in document.Annotations.Where(a => a.Label == "woodlog-mask" && a.Shape.Points.Count >= 3))
-            FillPolygon(output, annotation.Shape.Points);
-        await output.SaveAsPngAsync(path, cancellationToken);
+        var signature = MaskSignature(document);
+        if (loadedMasks.TryGetValue(document, out var loaded) && loaded == signature) return;
+        // shortcut: an edited mask is re-rasterized from the polygons, so holes and tiny blobs are lost; keep the original PNG if that matters.
+        StbImageSharp.ImageInfo? info;
+        await using (var input = File.OpenRead(path)) info = StbImageSharp.ImageInfo.FromStream(input);
+        var original = info ?? throw new InvalidDataException($"A maszk nem olvasható: {path}");
+        var output = new byte[original.Width * original.Height];
+        foreach (var annotation in document.Annotations.Where(a => a.Label == MaskLabel && a.Shape.Points.Count >= 3))
+            FillPolygon(output, original.Width, original.Height, annotation.Shape.Points);
+        await using (var stream = File.Create(path))
+            new ImageWriter().WritePng(output, original.Width, original.Height, StbImageWriteSharp.ColorComponents.Grey, stream);
+        loadedMasks.AddOrUpdate(document, signature);
     }
 
-    private static void FillPolygon(Image<L8> image, IReadOnlyList<Point2D> polygon)
+    private static void FillPolygon(byte[] image, int width, int height, IReadOnlyList<Point2D> polygon)
     {
         var minY = Math.Max(0, (int)Math.Floor(polygon.Min(p => p.Y)));
-        var maxY = Math.Min(image.Height - 1, (int)Math.Ceiling(polygon.Max(p => p.Y)));
+        var maxY = Math.Min(height - 1, (int)Math.Ceiling(polygon.Max(p => p.Y)));
         for (var y = minY; y <= maxY; y++)
         {
             var intersections = new List<double>();
@@ -384,7 +429,7 @@ public sealed class HawkwoodAnnotationStore : IAnnotationStorePlugin
             }
             intersections.Sort();
             for (var i = 0; i + 1 < intersections.Count; i += 2)
-                for (var x = Math.Max(0, (int)Math.Ceiling(intersections[i])); x <= Math.Min(image.Width - 1, (int)Math.Floor(intersections[i + 1])); x++) image[x, y] = new L8(255);
+                for (var x = Math.Max(0, (int)Math.Ceiling(intersections[i])); x <= Math.Min(width - 1, (int)Math.Floor(intersections[i + 1])); x++) image[y * width + x] = 255;
         }
     }
 }

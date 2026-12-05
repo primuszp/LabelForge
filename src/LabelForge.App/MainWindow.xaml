@@ -4,11 +4,23 @@
         xmlns:controls="clr-namespace:LabelForge.App.Controls"
         xmlns:imageControl="clr-namespace:LabelForge.ImageControl;assembly=LabelForge.ImageControl"
         xmlns:tools="clr-namespace:LabelForge.Tools;assembly=LabelForge.Tools"
-        Title="LabelForge" Height="860" Width="1360" MinHeight="600" MinWidth="960"
+        xmlns:core="clr-namespace:LabelForge.Core;assembly=LabelForge.Core"
+        xmlns:converters="clr-namespace:LabelForge.App.Converters"
+        xmlns:vm="clr-namespace:LabelForge.App.ViewModels"
+        d:DataContext="{d:DesignInstance vm:MainViewModel}"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="{Binding Title}" Height="860" Width="1360" MinHeight="600" MinWidth="960"
         Background="{StaticResource DeepBgBrush}"
         Foreground="{StaticResource TextPrimaryBrush}"
         FontFamily="Segoe UI"
         Closing="WindowOnClosing">
+
+    <Window.Resources>
+        <converters:BoolToVisibilityConverter x:Key="BoolVis"/>
+        <converters:EqualsConverter x:Key="IsEqual"/>
+    </Window.Resources>
 
     <Window.InputBindings>
         <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenImageCommand}"/>
@@ -20,10 +32,13 @@
         <KeyBinding Key="C" Modifiers="Control" Command="{Binding CopyAnnotationsCommand}"/>
         <KeyBinding Key="V" Modifiers="Control" Command="{Binding PasteAnnotationsCommand}"/>
         <KeyBinding Key="Delete" Command="{Binding DeleteSelectedCommand}"/>
-        <KeyBinding Key="D1" Modifiers="Alt" Command="{Binding PendingStatusCommand}"/>
-        <KeyBinding Key="D2" Modifiers="Alt" Command="{Binding ReviewedStatusCommand}"/>
-        <KeyBinding Key="D3" Modifiers="Alt" Command="{Binding ApprovedStatusCommand}"/>
-        <KeyBinding Key="D4" Modifiers="Alt" Command="{Binding RejectedStatusCommand}"/>
+        <KeyBinding Key="O" Modifiers="Control+Shift" Command="{Binding OpenFolderCommand}"/>
+        <KeyBinding Key="P" Modifiers="Control+Shift" Command="{Binding SaveProjectCommand}"/>
+        <KeyBinding Key="D0" Command="{Binding ResetZoomCommand}"/>
+        <KeyBinding Key="D1" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Pending}"/>
+        <KeyBinding Key="D2" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Reviewed}"/>
+        <KeyBinding Key="D3" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Approved}"/>
+        <KeyBinding Key="D4" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Rejected}"/>
     </Window.InputBindings>
 
     <DockPanel>
@@ -36,70 +51,60 @@
               Padding="4,2"
               FontSize="12">
             <MenuItem Header="{DynamicResource Menu.File}" Foreground="{StaticResource TextPrimaryBrush}">
-                <MenuItem Header="Új projekt…" Click="NewProjectOnClick"/>
-                <MenuItem Header="Projekt megnyitása…" Click="OpenProjectOnClick"/>
-                <MenuItem x:Name="SaveProjectMenuItem"
-                          Header="Projekt mentése"
-                          InputGestureText="Ctrl+Shift+P"
-                          IsEnabled="False"
-                          Click="SaveProjectOnClick"/>
-                <MenuItem x:Name="SaveProjectAsMenuItem"
-                          Header="Projekt mentése másként…"
-                          IsEnabled="False"
-                          Click="SaveProjectAsOnClick"/>
-                <MenuItem x:Name="CloseProjectMenuItem"
-                          Header="Projekt bezárása"
-                          IsEnabled="False"
-                          Click="CloseProjectOnClick"/>
+                <MenuItem Header="Új projekt…" Command="{Binding NewProjectCommand}"/>
+                <MenuItem Header="Projekt megnyitása…" Command="{Binding OpenProjectCommand}"/>
+                <MenuItem Header="Projekt mentése" InputGestureText="Ctrl+Shift+P" Command="{Binding SaveProjectCommand}"/>
+                <MenuItem Header="Projekt mentése másként…" Command="{Binding SaveProjectAsCommand}"/>
+                <MenuItem Header="Projekt bezárása" Command="{Binding CloseProjectCommand}"/>
                 <Separator/>
-                <MenuItem Header="{DynamicResource Action.OpenImage}" InputGestureText="Ctrl+O" Click="OpenImageOnClick"/>
-                <MenuItem Header="{DynamicResource Action.OpenFolder}" InputGestureText="Ctrl+Shift+O" Click="OpenFolderOnClick"/>
-                <MenuItem Header="Dataset megnyitása..." Click="OpenDatasetOnClick"/>
-                <MenuItem Header="Import..." Click="ImportOnClick"/>
+                <MenuItem Header="{DynamicResource Action.OpenImage}" InputGestureText="Ctrl+O" Command="{Binding OpenImageCommand}"/>
+                <MenuItem Header="{DynamicResource Action.OpenFolder}" InputGestureText="Ctrl+Shift+O" Command="{Binding OpenFolderCommand}"/>
+                <MenuItem Header="Dataset megnyitása..." Command="{Binding OpenDatasetCommand}"/>
+                <MenuItem Header="Import..." Command="{Binding ImportCommand}"/>
                 <Separator/>
-                <MenuItem Header="{DynamicResource Action.Save}" InputGestureText="Ctrl+S" Click="SaveOnClick"/>
-                <MenuItem Header="{DynamicResource Action.SaveAs}" InputGestureText="Ctrl+Shift+S" Click="SaveAsOnClick"/>
+                <MenuItem Header="{DynamicResource Action.Save}" InputGestureText="Ctrl+S" Command="{Binding SaveCommand}"/>
+                <MenuItem Header="{DynamicResource Action.SaveAs}" InputGestureText="Ctrl+Shift+S" Command="{Binding SaveAsCommand}"/>
                 <Separator/>
-                <MenuItem Header="{DynamicResource Action.Exit}" Click="ExitOnClick"/>
+                <MenuItem Header="{DynamicResource Action.Exit}" Command="{Binding ExitCommand}"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource Menu.Edit}" Foreground="{StaticResource TextPrimaryBrush}">
-                <MenuItem Header="{DynamicResource Action.Undo}" InputGestureText="Ctrl+Z" Click="UndoOnClick"/>
-                <MenuItem Header="{DynamicResource Action.Redo}" InputGestureText="Ctrl+Y" Click="RedoOnClick"/>
+                <MenuItem Header="{DynamicResource Action.Undo}" InputGestureText="Ctrl+Z" Command="{Binding UndoCommand}"/>
+                <MenuItem Header="{DynamicResource Action.Redo}" InputGestureText="Ctrl+Y" Command="{Binding RedoCommand}"/>
                 <Separator/>
-                <MenuItem Header="{DynamicResource Action.SelectAll}" InputGestureText="Ctrl+A" Click="SelectAllOnClick"/>
-                <MenuItem Header="Annotaciok masolasa" InputGestureText="Ctrl+C" Click="CopyAnnotationsOnClick"/>
-                <MenuItem Header="Annotaciok beillesztese" InputGestureText="Ctrl+V" Click="PasteAnnotationsOnClick"/>
-                <MenuItem Header="{DynamicResource Action.DeleteSelected}" InputGestureText="Del" Click="DeleteSelectedOnClick"/>
-                <MenuItem Header="{DynamicResource Action.DeleteAll}" Click="DeleteAllOnClick"/>
+                <MenuItem Header="{DynamicResource Action.SelectAll}" InputGestureText="Ctrl+A" Command="{Binding SelectAllCommand}"/>
+                <MenuItem Header="Annotaciok masolasa" InputGestureText="Ctrl+C" Command="{Binding CopyAnnotationsCommand}"/>
+                <MenuItem Header="Annotaciok beillesztese" InputGestureText="Ctrl+V" Command="{Binding PasteAnnotationsCommand}"/>
+                <MenuItem Header="{DynamicResource Action.DeleteSelected}" InputGestureText="Del" Command="{Binding DeleteSelectedCommand}"/>
+                <MenuItem Header="{DynamicResource Action.DeleteAll}" Command="{Binding DeleteAllCommand}"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource Menu.View}" Foreground="{StaticResource TextPrimaryBrush}">
-                <MenuItem Header="{DynamicResource Action.Fit}" InputGestureText="F" Click="FitOnClick"/>
-                <MenuItem Header="{DynamicResource Action.Zoom100}" InputGestureText="0" Click="ResetZoomOnClick"/>
+                <MenuItem Header="{DynamicResource Action.Fit}" InputGestureText="F" Command="{Binding FitCommand}"/>
+                <MenuItem Header="{DynamicResource Action.Zoom100}" InputGestureText="0" Command="{Binding ResetZoomCommand}"/>
                 <Separator/>
-                <MenuItem Header="{DynamicResource Action.ToggleDataset}" Click="ToggleDatasetPanelOnClick"/>
-                <MenuItem Header="{DynamicResource Action.ToggleInspector}" Click="ToggleInspectorOnClick"/>
-                <MenuItem Header="Minimap be/ki" Click="ToggleMiniMapOnClick"/>
+                <MenuItem Header="{DynamicResource Action.ToggleDataset}" Command="{Binding ToggleDatasetPanelCommand}"/>
+                <MenuItem Header="{DynamicResource Action.ToggleInspector}" Command="{Binding ToggleInspectorCommand}"/>
+                <MenuItem Header="Minimap be/ki" Command="{Binding ToggleMiniMapCommand}"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource Menu.Tools}" Foreground="{StaticResource TextPrimaryBrush}">
-                <MenuItem Header="{DynamicResource Tool.Select}" InputGestureText="V" Click="ToolSelectOnClick"/>
-                <MenuItem Header="{DynamicResource Tool.Rectangle}" InputGestureText="R" Click="ToolRectangleOnClick"/>
-                <MenuItem Header="{DynamicResource Tool.Ellipse}" InputGestureText="E" Click="ToolEllipseOnClick"/>
-                <MenuItem Header="{DynamicResource Tool.Polygon}" InputGestureText="P" Click="ToolPolygonOnClick"/>
-                <MenuItem Header="{DynamicResource Tool.FreehandPolygon}" InputGestureText="B" Click="ToolFreehandOnClick"/>
-                <MenuItem Header="{DynamicResource Tool.Polyline}" InputGestureText="L" Click="ToolPolylineOnClick"/>
-                <MenuItem Header="{DynamicResource Tool.Point}" InputGestureText="O" Click="ToolPointOnClick"/>
-                <MenuItem Header="AI modellek es SAM3 beallitasok..." Click="AutoLabelOnClick"/>
-                <MenuItem Header="AI cimke-megfeleltetes..." Click="LabelMappingOnClick"/>
-                <MenuItem Header="Javaslatok elfogadása mind" Click="AcceptAllSuggestionsOnClick"/>
-                <MenuItem Header="Javaslatok törlése" Click="RejectAllSuggestionsOnClick"/>
+                <MenuItem Header="{DynamicResource Tool.Select}" InputGestureText="V" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Select}"/>
+                <MenuItem Header="{DynamicResource Tool.Rectangle}" InputGestureText="R" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Rectangle}"/>
+                <MenuItem Header="{DynamicResource Tool.Ellipse}" InputGestureText="E" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Circle}"/>
+                <MenuItem Header="{DynamicResource Tool.Polygon}" InputGestureText="P" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Polygon}"/>
+                <MenuItem Header="{DynamicResource Tool.FreehandPolygon}" InputGestureText="B" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.FreehandPolygon}"/>
+                <MenuItem Header="{DynamicResource Tool.Polyline}" InputGestureText="L" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Polyline}"/>
+                <MenuItem Header="{DynamicResource Tool.Point}" InputGestureText="O" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Point}"/>
+                <MenuItem Header="AI modellek es SAM3 beallitasok..." Command="{Binding AutoLabelCommand}"/>
+                <MenuItem Header="AI cimke-megfeleltetes..." Command="{Binding LabelMappingCommand}"/>
+                <MenuItem Header="Javaslatok elfogadása mind" Command="{Binding AcceptAllSuggestionsCommand}"/>
+                <MenuItem Header="Javaslatok törlése" Command="{Binding RejectAllSuggestionsCommand}"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource Menu.Export}" Foreground="{StaticResource TextPrimaryBrush}">
-                <MenuItem Header="{DynamicResource Action.ExportAnnotations}" Click="ExportOnClick"/>
+                <MenuItem Header="{DynamicResource Action.ExportAnnotations}" Command="{Binding ExportCommand}"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource Menu.Language}" Foreground="{StaticResource TextPrimaryBrush}">
-                <MenuItem x:Name="LanguageAutoMenuItem" Header="{DynamicResource Language.Auto}" Tag="auto" Click="LanguageOnClick"/>
-                <MenuItem x:Name="LanguageEnglishMenuItem" Header="{DynamicResource Language.English}" Tag="en" Click="LanguageOnClick"/>
-                <MenuItem x:Name="LanguageHungarianMenuItem" Header="{DynamicResource Language.Hungarian}" Tag="hu" Click="LanguageOnClick"/>
+                <MenuItem Header="{DynamicResource Language.Auto}" IsCheckable="False" IsChecked="{Binding LanguagePreference, Mode=OneWay, Converter={StaticResource IsEqual}, ConverterParameter=auto}" Command="{Binding SetLanguageCommand}" CommandParameter="auto"/>
+                <MenuItem Header="{DynamicResource Language.English}" IsCheckable="False" IsChecked="{Binding LanguagePreference, Mode=OneWay, Converter={StaticResource IsEqual}, ConverterParameter=en}" Command="{Binding SetLanguageCommand}" CommandParameter="en"/>
+                <MenuItem Header="{DynamicResource Language.Hungarian}" IsCheckable="False" IsChecked="{Binding LanguagePreference, Mode=OneWay, Converter={StaticResource IsEqual}, ConverterParameter=hu}" Command="{Binding SetLanguageCommand}" CommandParameter="hu"/>
             </MenuItem>
         </Menu>
 
@@ -113,7 +118,7 @@
 
                 <!-- File actions -->
                 <Button Style="{StaticResource IconButtonStyle}" Width="30" Height="30"
-                        ToolTip="{DynamicResource Action.OpenImage}" Click="OpenImageOnClick">
+                        ToolTip="{DynamicResource Action.OpenImage}" Command="{Binding OpenImageCommand}">
                     <Path Data="M4,2 H10 L14,6 V15 H2 V2 Z M10,2 V6 H14"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -121,7 +126,7 @@
                           StrokeLineJoin="Round"/>
                 </Button>
                 <Button Style="{StaticResource IconButtonStyle}" Width="30" Height="30"
-                        ToolTip="{DynamicResource Action.Save}" Click="SaveOnClick">
+                        ToolTip="{DynamicResource Action.Save}" Command="{Binding SaveCommand}">
                     <Path Data="M3,1 H11 L15,5 V15 H1 V1 Z M5,15 V9 H11 V15 M9,1 V5 H5"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -133,51 +138,51 @@
                 <Rectangle Width="1" Height="20" Fill="{StaticResource BorderBrush}" Margin="4,0"/>
 
                 <!-- Tool buttons -->
-                <RadioButton x:Name="SelectToolBtn" Style="{StaticResource ToolButtonStyle}"
-                             GroupName="Tools" IsChecked="True"
-                             ToolTip="{DynamicResource Tool.Select}" Checked="SelectToolOnChecked">
+                <RadioButton Style="{StaticResource ToolButtonStyle}"
+                             GroupName="Tools"
+                             ToolTip="{DynamicResource Tool.Select}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Select}}">
                     <Path Data="M4,2 L4,14 L7,11 L9,15 L11,14 L9,10 L13,10 Z"
                           Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                           Stretch="Uniform" Width="14" Height="14"/>
                 </RadioButton>
 
-                <RadioButton x:Name="RectToolBtn" Style="{StaticResource ToolButtonStyle}"
+                <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Rectangle}" Checked="RectangleToolOnChecked">
+                             ToolTip="{DynamicResource Tool.Rectangle}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Rectangle}}">
                     <Path Data="M1,3 H15 V13 H1 Z"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                           StrokeThickness="1.5" Stretch="Uniform" Width="14" Height="14"/>
                 </RadioButton>
 
-                <RadioButton x:Name="EllipseToolBtn" Style="{StaticResource ToolButtonStyle}"
+                <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Ellipse}" Checked="EllipseToolOnChecked">
+                             ToolTip="{DynamicResource Tool.Ellipse}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Circle}}">
                     <Path Data="M8,2 A6,5 0 1,0 8.001,2 Z"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                           StrokeThickness="1.5" Stretch="Uniform" Width="14" Height="14"/>
                 </RadioButton>
 
-                <RadioButton x:Name="PolygonToolBtn" Style="{StaticResource ToolButtonStyle}"
+                <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Polygon}" Checked="PolygonToolOnChecked">
+                             ToolTip="{DynamicResource Tool.Polygon}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Polygon}}">
                     <Path Data="M8,1 L14,5 L12,13 L4,13 L2,5 Z"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                           StrokeThickness="1.5" Stretch="Uniform" Width="14" Height="14"/>
                 </RadioButton>
 
-                <RadioButton x:Name="FreehandToolBtn" Style="{StaticResource ToolButtonStyle}"
-                             GroupName="Tools" ToolTip="{DynamicResource Tool.FreehandPolygon}" Checked="FreehandToolOnChecked">
+                <RadioButton Style="{StaticResource ToolButtonStyle}"
+                             GroupName="Tools" ToolTip="{DynamicResource Tool.FreehandPolygon}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.FreehandPolygon}}">
                     <Path Data="M2,12 C4,2 7,14 10,5 C11,2 13,3 14,2"
                           Fill="Transparent" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                           StrokeThickness="1.5" Stretch="Uniform" Width="14" Height="14"/>
                 </RadioButton>
 
-                <RadioButton x:Name="PolylineToolBtn" Style="{StaticResource ToolButtonStyle}"
+                <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Polyline}" Checked="PolylineToolOnChecked">
+                             ToolTip="{DynamicResource Tool.Polyline}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Polyline}}">
                     <Path Data="M2,12 L5,6 L9,10 L13,4"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
@@ -186,9 +191,9 @@
                           Stretch="Uniform" Width="14" Height="14"/>
                 </RadioButton>
 
-                <RadioButton x:Name="PointToolBtn" Style="{StaticResource ToolButtonStyle}"
+                <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Point}" Checked="PointToolOnChecked">
+                             ToolTip="{DynamicResource Tool.Point}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Point}}">
                     <Ellipse Width="7" Height="7"
                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                 </RadioButton>
@@ -198,7 +203,7 @@
 
                 <!-- View actions -->
                 <Button Style="{StaticResource IconButtonStyle}" Width="30" Height="30"
-                        ToolTip="{DynamicResource Action.Fit}" Click="FitOnClick">
+                        ToolTip="{DynamicResource Action.Fit}" Command="{Binding FitCommand}">
                     <Path Data="M1,5 V1 H5 M11,1 H15 V5 M15,11 V15 H11 M5,15 H1 V11"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -207,7 +212,7 @@
                           Stretch="Uniform" Width="14" Height="14"/>
                 </Button>
                 <Button Style="{StaticResource IconButtonStyle}" Width="30" Height="30"
-                        ToolTip="100% Zoom (0)" Click="ResetZoomOnClick">
+                        ToolTip="100% Zoom (0)" Command="{Binding ResetZoomCommand}">
                     <TextBlock Text="1:1" FontSize="10" FontWeight="SemiBold"
                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                VerticalAlignment="Center"/>
@@ -218,7 +223,7 @@
 
                 <!-- Undo / Redo -->
                 <Button Style="{StaticResource IconButtonStyle}" Width="30" Height="30"
-                        ToolTip="Visszavonás (Ctrl+Z)" Click="UndoOnClick">
+                        ToolTip="Visszavonás (Ctrl+Z)" Command="{Binding UndoCommand}">
                     <!-- Undo: görbe nyíl balra -->
                     <Path Data="M5,4 L2,7 L5,10 M2,7 C2,4 6,2 10,3 C13,4 14,7 13,10"
                           Fill="Transparent"
@@ -228,7 +233,7 @@
                           Stretch="Uniform" Width="14" Height="12"/>
                 </Button>
                 <Button Style="{StaticResource IconButtonStyle}" Width="30" Height="30"
-                        ToolTip="Újra (Ctrl+Y)" Click="RedoOnClick">
+                        ToolTip="Újra (Ctrl+Y)" Command="{Binding RedoCommand}">
                     <!-- Redo: görbe nyíl jobbra -->
                     <Path Data="M11,4 L14,7 L11,10 M14,7 C14,4 10,2 6,3 C3,4 2,7 3,10"
                           Fill="Transparent"
@@ -252,13 +257,12 @@
                       VerticalAlignment="Center"
                       Margin="4,0,4,0"
                       ToolTip="Vertex spacing (poligon/rajzolási sűrűség)"/>
-                <Slider x:Name="DraftSpacingSlider"
-                        Minimum="3" Maximum="40" Value="12"
+                <Slider Minimum="3" Maximum="40" Value="{Binding DraftPointSpacing}"
                         Width="80"
                         VerticalAlignment="Center"
                         TickFrequency="1" IsSnapToTickEnabled="True"
-                        ValueChanged="DraftSpacingSliderOnValueChanged"/>
-                <TextBlock Text="{Binding ElementName=DraftSpacingSlider, Path=Value, StringFormat={}{0:0}px}"
+                        />
+                <TextBlock Text="{Binding DraftPointSpacing, StringFormat={}{0:0}px}"
                            Foreground="{StaticResource TextSecondaryBrush}"
                            FontSize="11"
                            VerticalAlignment="Center"
@@ -266,11 +270,11 @@
                            Width="28"/>
 
                 <!-- AI Detection quick-run -->
-                <Button x:Name="QuickDetBtn"
+                <Button
                         Style="{StaticResource IconButtonStyle}"
                         Width="34" Height="30"
                         ToolTip="AI Detektálás (gyors)"
-                        Click="QuickDetectOnClick">
+                        Command="{Binding QuickDetectCommand}">
                     <Grid Width="18" Height="14">
                         <!-- Bounding box + AI spark -->
                         <Rectangle Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -286,11 +290,11 @@
                 </Button>
 
                 <!-- AI Segmentation quick-run -->
-                <Button x:Name="QuickSegBtn"
+                <Button
                         Style="{StaticResource IconButtonStyle}"
                         Width="34" Height="30"
                         ToolTip="AI Szegmentálás (gyors)"
-                        Click="QuickSegmentOnClick">
+                        Command="{Binding QuickSegmentCommand}">
                     <Grid Width="18" Height="14">
                         <!-- Polygon + AI spark -->
                         <Path Data="M2,8 L5,2 L11,2 L14,8 L11,12 L5,12 Z"
@@ -324,16 +328,14 @@
                       VerticalAlignment="Center"
                       Margin="4,0,4,0"
                       ToolTip="Fényerő beállítás (csak nézethez, nem mentett)"/>
-                <Slider x:Name="BrightnessSlider"
-                        Minimum="-100" Maximum="100" Value="0"
+                <Slider Minimum="-100" Maximum="100" Value="{Binding Brightness}"
                         Width="80"
-                        VerticalAlignment="Center"
-                        ValueChanged="BrightnessSliderOnValueChanged"/>
+                        VerticalAlignment="Center"/>
                 <Button Style="{StaticResource IconButtonStyle}"
                         Width="24" Height="24"
                         ToolTip="Fényerő visszaállítása (0)"
                         Margin="2,0,0,0"
-                        Click="ResetBrightnessOnClick">
+                        Command="{Binding ResetBrightnessCommand}">
                     <!-- Reset/circle arrow icon -->
                     <Path Data="M8,3 C5,3 3,5 3,8 C3,11 5,13 8,13 C11,13 13,11 13,8 M8,1 L10,4 L6,4 Z"
                           Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -347,7 +349,7 @@
         </Border>
 
         <!-- ══════ STATUS BAR ══════ -->
-        <controls:AppStatusBar x:Name="StatusBar" DockPanel.Dock="Bottom"/>
+        <controls:AppStatusBar DataContext="{Binding Status}" DockPanel.Dock="Bottom"/>
 
         <!-- ══════ MAIN BODY ══════ -->
         <Grid>
@@ -361,10 +363,10 @@
 
             <!-- ── Left panel: Dataset Browser ── -->
             <Border Grid.Column="0"
-                    x:Name="DatasetPanel"
+                    Visibility="{Binding IsDatasetPanelVisible, Converter={StaticResource BoolVis}}"
                     BorderBrush="{StaticResource BorderBrush}"
                     BorderThickness="0,0,1,0">
-                <controls:DatasetBrowserPanel x:Name="DatasetBrowser"/>
+                <controls:DatasetBrowserPanel DataContext="{Binding Dataset}"/>
             </Border>
 
             <!-- Splitter left -->
@@ -378,34 +380,48 @@
             <Grid Grid.Column="2" Background="{StaticResource CanvasBgBrush}">
                 <imageControl:ImageViewport x:Name="Viewport"
                                             Style="{StaticResource DarkScrollViewerStyle}"
-                                            MouseMove="ViewportOnMouseMove">
-                    <Grid x:Name="ImageHost" Width="1" Height="1">
-                        <Image x:Name="ImageView"
+                                            Zoom="{Binding Status.Zoom, Mode=OneWayToSource}">
+                    <Grid Width="{Binding Image.PixelWidth, FallbackValue=1}" Height="{Binding Image.PixelHeight, FallbackValue=1}">
+                        <Image Source="{Binding Image}"
                                Stretch="Fill"
                                SnapsToDevicePixels="True"
                                RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                         <!-- Brightness overlay -->
-                        <Rectangle x:Name="BrightnessOverlay"
-                                   IsHitTestVisible="False"
-                                   Opacity="0"/>
+                        <Rectangle IsHitTestVisible="False" Opacity="{Binding BrightnessOpacity}">
+                            <Rectangle.Style>
+                                <Style TargetType="Rectangle">
+                                    <Setter Property="Fill" Value="Black"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding BrightnessIsLight}" Value="True">
+                                            <Setter Property="Fill" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Rectangle.Style>
+                        </Rectangle>
                         <tools:AnnotationCanvas x:Name="AnnotationCanvas"
                                                 Document="{Binding Document}"
-                                                CurrentLabel="{Binding ActiveLabelName}"
-                                                CurrentColor="{Binding ActiveLabelColor}"
+                                                CurrentLabel="{Binding Labels.SelectedClass.Name, FallbackValue=object}"
+                                                CurrentColor="{Binding Labels.SelectedClass.ColorHex, FallbackValue=#22c55e}"
+                                                ActiveTool="{Binding ActiveTool}"
+                                                RenderRevision="{Binding RenderRevision}"
                                                 ViewportZoom="{Binding ElementName=Viewport, Path=Zoom}"
-                                                DraftPointSpacing="{Binding ElementName=DraftSpacingSlider, Path=Value}"/>
+                                                DraftPointSpacing="{Binding DraftPointSpacing}"
+                                                MouseMove="AnnotationCanvasOnMouseMove"
+                                                PreviewMouseUp="AnnotationCanvasOnMouseUp"/>
                     </Grid>
                 </imageControl:ImageViewport>
 
                 <!-- MiniMap – bottom-right corner -->
                 <controls:MiniMapOverlay x:Name="MiniMap"
-                                         Visibility="Collapsed"
+                                         ImageSource="{Binding Image}"
+                                         Visibility="{Binding IsMiniMapVisible, Converter={StaticResource BoolVis}}"
                                          HorizontalAlignment="Right"
                                          VerticalAlignment="Bottom"
                                          Margin="0,0,12,12"/>
 
                 <!-- Empty state overlay -->
-                <StackPanel x:Name="EmptyState"
+                <StackPanel Visibility="{Binding HasImage, Converter={StaticResource BoolVis}, ConverterParameter=invert}"
                             VerticalAlignment="Center"
                             HorizontalAlignment="Center">
                     <Path Data="M4,2 H10 L14,6 V15 H2 V2 Z M10,2 V6 H14 M6,10 H10 M6,12 H10 M6,8 H10"
@@ -438,7 +454,7 @@
 
             <!-- ── Right panel: Inspector ── -->
             <Border Grid.Column="4"
-                    x:Name="InspectorPanel"
+                    Visibility="{Binding IsInspectorVisible, Converter={StaticResource BoolVis}}"
                     BorderBrush="{StaticResource BorderBrush}"
                     BorderThickness="1,0,0,0">
                 <Grid>
@@ -456,7 +472,7 @@
                             MaxHeight="280"
                             BorderBrush="{StaticResource BorderBrush}"
                             BorderThickness="0,0,0,1">
-                        <controls:LabelClassPanel x:Name="LabelPanel"/>
+                        <controls:LabelClassPanel DataContext="{Binding Labels}"/>
                     </Border>
 
                     <!-- Label / bottom-panel splitter -->
@@ -472,16 +488,16 @@
                                 BorderThickness="0"
                                 Padding="0">
                         <TabItem Header="Annotációk">
-                            <controls:AnnotationInspectorPanel x:Name="AnnotationInspector"/>
+                            <controls:AnnotationInspectorPanel DataContext="{Binding Inspector}"/>
                         </TabItem>
                         <TabItem Header="Kép info">
-                            <controls:ImageMetadataPanel x:Name="ImageMetadataPanel"/>
+                            <controls:ImageMetadataPanel DataContext="{Binding Metadata}"/>
                         </TabItem>
                         <TabItem Header="Review">
-                            <controls:ReviewPanel x:Name="ReviewPanel"/>
+                            <controls:ReviewPanel DataContext="{Binding Review}"/>
                         </TabItem>
                         <TabItem Header="AI feladatok">
-                            <controls:AiJobsPanel x:Name="AiJobsPanel"/>
+                            <controls:AiJobsPanel DataContext="{Binding AiJobs}"/>
                         </TabItem>
                     </TabControl>
                 </Grid>

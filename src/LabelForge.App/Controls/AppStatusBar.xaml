@@ -32,7 +32,7 @@
                   Stretch="Uniform" Width="10" Height="10"
                   VerticalAlignment="Center"/>
             <!-- Tool text -->
-            <TextBlock x:Name="ToolText"
+            <TextBlock Text="{Binding ToolText}"
                        Grid.Column="1"
                        Style="{StaticResource TextStatusStyle}"
                        Margin="4,0,0,0"/>
@@ -51,7 +51,7 @@
                   Stretch="Uniform" Width="10" Height="10"
                   VerticalAlignment="Center"/>
             <!-- Cursor text -->
-            <TextBlock x:Name="CursorText"
+            <TextBlock Text="{Binding CursorText}"
                        Grid.Column="5"
                        Style="{StaticResource TextStatusStyle}"
                        Margin="4,0,0,0"/>
@@ -67,7 +67,7 @@
                   Stretch="Uniform" Width="10" Height="10"
                   VerticalAlignment="Center"/>
             <!-- Zoom text -->
-            <TextBlock x:Name="ZoomText"
+            <TextBlock Text="{Binding ZoomText}"
                        Grid.Column="8"
                        Style="{StaticResource TextStatusStyle}"
                        Margin="4,0,0,0"/>
@@ -82,7 +82,7 @@
                   Stretch="Uniform" Width="10" Height="10"
                   VerticalAlignment="Center"/>
             <!-- Annotation count -->
-            <TextBlock x:Name="CountText"
+            <TextBlock Text="{Binding CountText}"
                        Grid.Column="11"
                        Style="{StaticResource TextStatusStyle}"
                        Margin="4,0,0,0"/>

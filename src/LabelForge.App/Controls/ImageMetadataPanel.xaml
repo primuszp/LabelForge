@@ -20,22 +20,57 @@
                            Foreground="{StaticResource TextSecondaryBrush}"
                            VerticalAlignment="Center"/>
                 <Button Grid.Column="1"
-                        x:Name="ClearAllButton"
                         Style="{StaticResource GhostButtonStyle}"
                         Padding="6,2"
                         FontSize="10"
                         Content="Törlés"
                         ToolTip="Összes attribútum törlése"
-                        Click="ClearAllOnClick"/>
+                        Command="{Binding ClearAllCommand}"/>
             </Grid>
         </Border>
 
         <!-- Scrollable attribute area -->
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
-            <StackPanel x:Name="RootPanel" Margin="0,4,0,8">
+            <StackPanel Margin="0,4,0,8">
 
-                <!-- Predefined attribute rows are generated in code-behind here -->
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="8,3,8,1">
+                                <TextBlock Text="{Binding Title}" FontSize="9" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,3"/>
+                                <ItemsControl ItemsSource="{Binding Options}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{Binding DisplayName}" FontSize="11"
+                                                    Command="{Binding DataContext.ToggleOptionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource ToggleOptionStyle}">
+                                                        <Setter Property="Background" Value="Transparent"/>
+                                                        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                <Setter Property="Background" Value="{StaticResource AccentBlueMutedBrush}"/>
+                                                                <Setter Property="BorderBrush" Value="{StaticResource AccentBlueBrush}"/>
+                                                                <Setter Property="Foreground" Value="{StaticResource TextOnAccentBrush}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
                 <!-- Custom tags section -->
                 <Border Margin="8,8,8,2"
@@ -57,29 +92,52 @@
                         <ColumnDefinition Width="4"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBox x:Name="CustomKeyBox"
-                             Grid.Column="0"
+                    <TextBox Grid.Column="0"
+                             Text="{Binding NewKey, UpdateSourceTrigger=PropertyChanged}"
                              Padding="5,3"
                              FontSize="11"
-                             ToolTip="Kulcs (pl. felbontás)"
-                             KeyDown="CustomTagBoxOnKeyDown"/>
-                    <TextBox x:Name="CustomValueBox"
-                             Grid.Column="2"
+                             ToolTip="Kulcs (pl. felbontás)">
+                        <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding AddCustomTagCommand}"/></TextBox.InputBindings>
+                    </TextBox>
+                    <TextBox Grid.Column="2"
+                             Text="{Binding NewValue, UpdateSourceTrigger=PropertyChanged}"
                              Padding="5,3"
                              FontSize="11"
-                             ToolTip="Érték (pl. 1080p)"
-                             KeyDown="CustomTagBoxOnKeyDown"/>
+                             ToolTip="Érték (pl. 1080p)">
+                        <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding AddCustomTagCommand}"/></TextBox.InputBindings>
+                    </TextBox>
                     <Button Grid.Column="4"
                             Style="{StaticResource AccentButtonStyle}"
                             Padding="8,3"
                             FontSize="12"
                             Content="+"
                             ToolTip="Tag hozzáadása"
-                            Click="AddCustomTagOnClick"/>
+                            Command="{Binding AddCustomTagCommand}"/>
                 </Grid>
 
                 <!-- Custom tags list -->
-                <StackPanel x:Name="CustomTagsPanel" Margin="8,2,8,0"/>
+                <ItemsControl ItemsSource="{Binding CustomTags}" Margin="8,2,8,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="4"/>
+                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Key}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Value}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" Width="20" Height="20" ToolTip="Tag törlése"
+                                        Command="{Binding DataContext.RemoveCustomTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding Key}">
+                                    <Path Data="M3,3 L13,13 M13,3 L3,13" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="Uniform" Width="8" Height="8" Fill="Transparent"/>
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
             </StackPanel>
         </ScrollViewer>

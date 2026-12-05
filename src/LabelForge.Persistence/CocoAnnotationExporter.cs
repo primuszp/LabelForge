@@ -74,7 +74,7 @@ public sealed class CocoAnnotationExporter : IAnnotationExporter
                     ImageId = imgId,
                     CategoryId = catId,
                     BBox = bbox,
-                    Area = bbox[2] * bbox[3],
+                    Area = segmentation.Count == 0 ? bbox[2] * bbox[3] : Math.Round(Math.Abs(ShoelaceArea(segmentation[0])), 2),
                     Segmentation = segmentation,
                     IsCrowd = 0
                 });
@@ -101,8 +101,28 @@ public sealed class CocoAnnotationExporter : IAnnotationExporter
         return [Math.Round(minX, 2), Math.Round(minY, 2), Math.Round(maxX - minX, 2), Math.Round(maxY - minY, 2)];
     }
 
-    private static List<List<double>> GetSegmentation(Annotation annotation) =>
-        [annotation.Shape.Points.SelectMany(p => new[] { Math.Round(p.X, 2), Math.Round(p.Y, 2) }).ToList()];
+    // COCO polygons need >= 3 vertices: points and lines export bbox only.
+    private static List<List<double>> GetSegmentation(Annotation annotation)
+    {
+        var points = annotation.Shape switch
+        {
+            EllipseShape e => e.ToPolygon(),
+            LineShape or PointShape => [],
+            var shape => shape.Points
+        };
+        return points.Count < 3 ? [] : [points.SelectMany(p => new[] { Math.Round(p.X, 2), Math.Round(p.Y, 2) }).ToList()];
+    }
+
+    private static double ShoelaceArea(List<double> xy)
+    {
+        var sum = 0.0;
+        for (var i = 0; i < xy.Count; i += 2)
+        {
+            var j = (i + 2) % xy.Count;
+            sum += xy[i] * xy[j + 1] - xy[j] * xy[i + 1];
+        }
+        return sum / 2;
+    }
 
     private sealed class CocoDocument
     {

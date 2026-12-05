@@ -74,9 +74,10 @@ public sealed class YoloAnnotationExporter : IAnnotationExporter
 
     private static string FormatSegmentation(int classId, IReadOnlyList<Point2D> points, double iw, double ih)
     {
-        var coords = string.Join(" ", points.Select(p => $"{p.X / iw:F6} {p.Y / ih:F6}"));
+        var coords = string.Join(" ", points.Select(p => F($"{p.X / iw:F6} {p.Y / ih:F6}")));
         return F($"{classId} {coords}");
     }
 
-    private static string F(string s) => s;
+    // YOLO needs '.' decimals regardless of the OS culture (hu-HU would write ',').
+    private static string F(FormattableString s) => FormattableString.Invariant(s);
 }

@@ -30,11 +30,10 @@
                            VerticalAlignment="Center"/>
 
                 <Button Grid.Column="1"
-                        x:Name="AddLabelButton"
                         Style="{StaticResource IconButtonStyle}"
                         Width="22" Height="22"
                         ToolTip="{DynamicResource Tip.AddLabel}"
-                        Click="AddLabelOnClick">
+                        Command="{Binding BeginAddCommand}">
                     <Path Data="M8,2 V14 M2,8 H14"
                           Stroke="{StaticResource TextSecondaryBrush}"
                           StrokeThickness="2"
@@ -48,9 +47,9 @@
         </Border>
 
         <!-- Add label row (inline) -->
-        <Border x:Name="AddLabelRow"
-                DockPanel.Dock="Top"
-                Visibility="Collapsed"
+        <Border DockPanel.Dock="Top"
+                Visibility="{Binding IsAdding, Converter={StaticResource BoolVis}}"
+                IsVisibleChanged="AddLabelRowOnIsVisibleChanged"
                 Background="{StaticResource SurfaceBgBrush}"
                 BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="0,0,0,1"
@@ -64,29 +63,34 @@
                 <TextBox x:Name="NewLabelTextBox"
                          Padding="5,4"
                          FontSize="12"
-                         KeyDown="NewLabelTextBoxOnKeyDown"/>
+                         Text="{Binding NewLabelName, UpdateSourceTrigger=PropertyChanged}">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding ConfirmAddCommand}"/>
+                        <KeyBinding Key="Escape" Command="{Binding CancelAddCommand}"/>
+                    </TextBox.InputBindings>
+                </TextBox>
                 <Button Grid.Column="1"
                         Content="{DynamicResource Action.Add}"
                         Style="{StaticResource AccentButtonStyle}"
                         Margin="4,0,0,0"
                         Padding="8,4"
                         FontSize="11"
-                        Click="ConfirmAddLabelOnClick"/>
+                        Command="{Binding ConfirmAddCommand}"/>
                 <Button Grid.Column="2"
                         Content="✕"
                         Style="{StaticResource GhostButtonStyle}"
                         Margin="2,0,0,0"
                         Padding="6,4"
                         FontSize="11"
-                        Click="CancelAddLabelOnClick"/>
+                        Command="{Binding CancelAddCommand}"/>
             </Grid>
         </Border>
 
         <!-- Label list -->
-        <ListBox x:Name="LabelList"
+        <ListBox ItemsSource="{Binding Classes}"
+                 SelectedItem="{Binding SelectedClass}"
                  BorderThickness="0"
-                 Background="Transparent"
-                 SelectionChanged="LabelListOnSelectionChanged">
+                 Background="Transparent">
             <ListBox.ItemTemplate>
                 <DataTemplate DataType="{x:Type models:LabelClass}">
                     <Grid>
@@ -130,8 +134,7 @@
                                                      ShowLabel="False"
                                                      Width="30"
                                                      Margin="0,0,6,0"
-                                                     VerticalAlignment="Center"
-                                                     SelectedColorHexChanged="LabelColorChangedOnClick"/>
+                                                     VerticalAlignment="Center"/>
 
                         <!-- Label name -->
                         <TextBlock Grid.Column="2"
@@ -158,8 +161,8 @@
                                 Style="{StaticResource IconButtonStyle}"
                                 Width="20" Height="20"
                                 ToolTip="Kategória láthatóság be/ki"
-                                Tag="{Binding}"
-                                Click="ToggleCategoryVisibilityOnClick">
+                                Command="{Binding DataContext.ToggleVisibilityCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                CommandParameter="{Binding}">
                             <Path Width="12" Height="9"
                                   Fill="Transparent"
                                   StrokeThickness="1.3"
@@ -189,13 +192,11 @@
                         </Button>
 
                         <!-- Visual settings button: sliders/tune icon -->
-                        <Button Grid.Column="5"
-                                Style="{StaticResource IconButtonStyle}"
-                                Width="20" Height="20"
-                                ToolTip="Vizuális beállítások (kitöltés átlátszóság, border vastagság)"
-                                Tag="{Binding}"
-                                Click="OpenVisualSettingsOnClick">
-                            <!-- Sliders icon: 2 horizontal lines with circle thumbs -->
+                        <Grid Grid.Column="5">
+                            <ToggleButton x:Name="VisualSettingsToggle"
+                                          Style="{StaticResource IconToggleButtonStyle}"
+                                          Width="20" Height="20"
+                                          ToolTip="Vizuális beállítások (kitöltés átlátszóság, border vastagság)">
                             <Path Data="M1,5 H5.5 M5.5,3 V7 M5.5,5 H15 M1,11 H10 M10,9 V13 M10,11 H15"
                                   Stroke="{StaticResource TextMutedBrush}"
                                   StrokeThickness="1.3"
@@ -204,15 +205,42 @@
                                   Fill="Transparent"
                                   Stretch="Uniform"
                                   Width="12" Height="11"/>
-                        </Button>
+                            </ToggleButton>
+                            <Popup IsOpen="{Binding IsChecked, ElementName=VisualSettingsToggle}"
+                                   PlacementTarget="{Binding ElementName=VisualSettingsToggle}"
+                                   Placement="Left" StaysOpen="False" AllowsTransparency="True">
+                                <Border Background="{StaticResource PanelBgBrush}" BorderBrush="{StaticResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="4" Padding="12,10,12,12">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.5"/>
+                                    </Border.Effect>
+                                    <StackPanel MinWidth="200">
+                                        <TextBlock Text="{Binding Name}" Typography.Capitals="AllSmallCaps" FontSize="10" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,10"/>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" MinWidth="36" TextAlignment="Right" FontSize="11"
+                                                       Foreground="{StaticResource TextMutedBrush}" Text="{Binding FillOpacity, StringFormat={}{0:P0}}"/>
+                                            <TextBlock Text="Kitöltés átlátszóság" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        </DockPanel>
+                                        <Slider Minimum="0" Maximum="1" Value="{Binding FillOpacity}" Margin="0,4,0,8"/>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" MinWidth="36" TextAlignment="Right" FontSize="11"
+                                                       Foreground="{StaticResource TextMutedBrush}" Text="{Binding StrokeThickness, StringFormat={}{0:0.#}px}"/>
+                                            <TextBlock Text="Border vastagság" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        </DockPanel>
+                                        <Slider Minimum="0.5" Maximum="16" Value="{Binding StrokeThickness}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </Grid>
 
                         <!-- Delete button -->
                         <Button Grid.Column="6"
                                 Style="{StaticResource IconButtonStyle}"
                                 Width="20" Height="20"
                                 ToolTip="{DynamicResource Tip.RemoveLabel}"
-                                Tag="{Binding}"
-                                Click="RemoveLabelOnClick">
+                                Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                CommandParameter="{Binding}">
                             <Path Data="M3,3 L13,13 M13,3 L3,13"
                                   Stroke="{StaticResource TextMutedBrush}"
                                   StrokeThickness="1.5"

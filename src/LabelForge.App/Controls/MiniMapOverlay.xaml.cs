@@ -18,12 +18,21 @@ public partial class MiniMapOverlay : UserControl
         MouseMove += OnMiniMapDrag;
     }
 
-    public void SetImage(BitmapSource? bitmap)
+    public static readonly DependencyProperty ImageSourceProperty =
+        DependencyProperty.Register(nameof(ImageSource), typeof(BitmapSource), typeof(MiniMapOverlay),
+            new PropertyMetadata(null, (d, e) => ((MiniMapOverlay)d).SetImage((BitmapSource?)e.NewValue)));
+
+    public BitmapSource? ImageSource
+    {
+        get => (BitmapSource?)GetValue(ImageSourceProperty);
+        set => SetValue(ImageSourceProperty, value);
+    }
+
+    private void SetImage(BitmapSource? bitmap)
     {
         ThumbImage.Source = bitmap;
         imgW = bitmap?.PixelWidth  ?? 0;
         imgH = bitmap?.PixelHeight ?? 0;
-        Visibility = bitmap is not null ? Visibility.Visible : Visibility.Collapsed;
         UpdateViewRect();
     }
 

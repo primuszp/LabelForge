@@ -4,13 +4,13 @@
              Background="{StaticResource PanelBgBrush}">
     <StackPanel Margin="10">
         <TextBlock Text="Munkafolyamat" FontWeight="SemiBold" FontSize="11" Margin="0,0,0,6"/>
-        <ComboBox x:Name="StatusBox" SelectionChanged="ValueOnChanged"/>
+        <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding Status}"/>
         <TextBlock Text="Adathalmaz split" FontWeight="SemiBold" FontSize="11" Margin="0,12,0,6"/>
-        <ComboBox x:Name="SplitBox" SelectionChanged="ValueOnChanged"/>
+        <ComboBox ItemsSource="{Binding Splits}" SelectedItem="{Binding Split}"/>
         <TextBlock Text="Kepminoseg" FontWeight="SemiBold" FontSize="11" Margin="0,12,0,6"/>
-        <ComboBox x:Name="QualityBox" SelectionChanged="ValueOnChanged"/>
+        <ComboBox ItemsSource="{Binding Qualities}" SelectedItem="{Binding Quality}"/>
         <TextBlock Text="Ellenorzo" FontWeight="SemiBold" FontSize="11" Margin="0,12,0,6"/>
-        <TextBox x:Name="ReviewerBox" TextChanged="ValueOnChanged"/>
+        <TextBox Text="{Binding Reviewer, UpdateSourceTrigger=PropertyChanged}"/>
         <TextBlock Margin="0,14,0,0" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"
                    Text="Alt+1 Fuggoben   Alt+2 Ellenorzott   Alt+3 Jovahagyott   Alt+4 Elutasitott"
                    TextWrapping="Wrap"/>

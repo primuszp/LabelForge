@@ -10,7 +10,8 @@ public sealed class LabelMeAnnotationStore
     {
         WriteIndented = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() }
     };
 
     public async Task SaveAsync(ImageDocument document, string filePath, CancellationToken cancellationToken = default)
@@ -36,7 +37,13 @@ public sealed class LabelMeAnnotationStore
         var document = new ImageDocument
         {
             Image = new ImageInfo(dto.ImagePath ?? string.Empty, dto.ImageWidth, dto.ImageHeight),
-            AnnotationFilePath = filePath
+            AnnotationFilePath = filePath,
+            WorkflowStatus = dto.WorkflowStatus ?? AnnotationWorkflowStatus.Pending,
+            Split = dto.Split ?? DatasetSplit.Unassigned,
+            QualityStatus = dto.QualityStatus ?? ImageQualityStatus.Usable,
+            CaptureDate = dto.CaptureDate,
+            Reviewer = dto.Reviewer,
+            ReviewedAt = dto.ReviewedAt
         };
 
         if (dto.Attributes is not null)
@@ -67,7 +74,13 @@ public sealed class LabelMeAnnotationStore
             Attributes = document.Attributes.Count > 0
                 ? new Dictionary<string, string>(document.Attributes)
                 : null,
-            Shapes = document.Annotations.Select(ToDto).ToList()
+            Shapes = document.Annotations.Select(ToDto).ToList(),
+            WorkflowStatus = document.WorkflowStatus,
+            Split = document.Split,
+            QualityStatus = document.QualityStatus,
+            CaptureDate = document.CaptureDate,
+            Reviewer = document.Reviewer,
+            ReviewedAt = document.ReviewedAt
         };
     }
 
@@ -112,7 +125,17 @@ public sealed class LabelMeAnnotationStore
             FillColor = annotation.Color,
             Flags = flags,
             Confidence = annotation.Confidence,
-            Attributes = attrs
+            Attributes = attrs,
+            Id = annotation.Id,
+            IsSuggestion = annotation.IsSuggestion ? true : null,
+            WorkflowStatus = annotation.WorkflowStatus,
+            Source = annotation.Source,
+            ParentAnnotationId = annotation.ParentAnnotationId,
+            Revision = annotation.Revision,
+            Reviewer = annotation.Reviewer,
+            ReviewedAt = annotation.ReviewedAt,
+            ModelName = annotation.ModelName,
+            ModelVersion = annotation.ModelVersion
         };
     }
 
@@ -132,7 +155,17 @@ public sealed class LabelMeAnnotationStore
             Label = string.IsNullOrWhiteSpace(dto.Label) ? "object" : dto.Label!,
             Color = string.IsNullOrWhiteSpace(dto.LineColor) ? "#22c55e" : dto.LineColor!,
             Shape = shape,
-            Confidence = dto.Confidence
+            Confidence = dto.Confidence,
+            Id = dto.Id ?? Guid.NewGuid(),
+            IsSuggestion = dto.IsSuggestion == true,
+            WorkflowStatus = dto.WorkflowStatus ?? AnnotationWorkflowStatus.Pending,
+            Source = dto.Source ?? AnnotationSourceKind.Original,
+            ParentAnnotationId = dto.ParentAnnotationId,
+            Revision = dto.Revision ?? 1,
+            Reviewer = dto.Reviewer,
+            ReviewedAt = dto.ReviewedAt,
+            ModelName = dto.ModelName,
+            ModelVersion = dto.ModelVersion
         };
 
         if (dto.Flags is not null)
@@ -183,6 +216,12 @@ public sealed class LabelMeAnnotationStore
         public int ImageHeight { get; set; }
         public int ImageWidth { get; set; }
         public Dictionary<string, string>? Attributes { get; set; }
+        public AnnotationWorkflowStatus? WorkflowStatus { get; set; }
+        public DatasetSplit? Split { get; set; }
+        public ImageQualityStatus? QualityStatus { get; set; }
+        public DateTimeOffset? CaptureDate { get; set; }
+        public string? Reviewer { get; set; }
+        public DateTimeOffset? ReviewedAt { get; set; }
     }
 
     private sealed class LabelMeShapeDto
@@ -198,5 +237,15 @@ public sealed class LabelMeAnnotationStore
         public string? Mask { get; set; }
         public double? Confidence { get; set; }
         public Dictionary<string, string>? Attributes { get; set; }
+        public Guid? Id { get; set; }
+        public bool? IsSuggestion { get; set; }
+        public AnnotationWorkflowStatus? WorkflowStatus { get; set; }
+        public AnnotationSourceKind? Source { get; set; }
+        public Guid? ParentAnnotationId { get; set; }
+        public int? Revision { get; set; }
+        public string? Reviewer { get; set; }
+        public DateTimeOffset? ReviewedAt { get; set; }
+        public string? ModelName { get; set; }
+        public string? ModelVersion { get; set; }
     }
 }

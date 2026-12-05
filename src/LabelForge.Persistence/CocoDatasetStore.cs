@@ -164,36 +164,48 @@ public sealed class CocoDatasetStore : IAnnotationStorePlugin, IDisposable
                 await Index.RecordRevisionAsync(image.Id, source.Id, source.Revision, snapshot, cancellationToken);
             }
         root.Annotations.RemoveAll(a => a.ImageId == image.Id);
-        var categoryByName = root.Categories.ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
+        // Datasets may repeat a category name: first wins for new labels, existing ones keep their own id.
+        var categoryByName = root.Categories.DistinctBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
         foreach (var source in document.Annotations)
         {
-            if (!categoryByName.TryGetValue(source.Label, out var category))
+            CocoCategory? own = null;
+            var keepOwn = source.Attributes.TryGetValue("coco_category_id", out var categoryText) && long.TryParse(categoryText, out var categoryId)
+                && categoriesById.TryGetValue(categoryId, out own) && own.Name.Equals(source.Label, StringComparison.OrdinalIgnoreCase);
+            if (!keepOwn && !categoryByName.TryGetValue(source.Label, out own))
             {
-                category = new CocoCategory { Id = root.Categories.Count == 0 ? 1 : root.Categories.Max(c => c.Id) + 1, Name = source.Label };
-                root.Categories.Add(category);
-                categoryByName[source.Label] = category;
-                categoriesById[category.Id] = category;
+                own = new CocoCategory { Id = root.Categories.Count == 0 ? 1 : root.Categories.Max(c => c.Id) + 1, Name = source.Label };
+                root.Categories.Add(own);
+                categoryByName[source.Label] = own;
+                categoriesById[own.Id] = own;
             }
-            var bbox = GetBbox(source.Shape.Points);
             var annotationId = source.Attributes.TryGetValue("coco_id", out var idText) && long.TryParse(idText, out var id) ? id : nextAnnotationId++;
             oldById.TryGetValue(annotationId, out var oldAnnotation);
+            // Unchanged geometry keeps the original bbox/area/segmentation (multi-part polygons, mask area).
+            var unchanged = oldAnnotation is not null && ToShape(oldAnnotation) is { } oldShape
+                && oldShape.Kind == source.Shape.Kind && SamePoints(oldShape.Points, source.Shape.Points);
+            var bbox = unchanged ? oldAnnotation!.Bbox : GetBbox(source.Shape.Points);
             var annotation = new CocoAnnotation
             {
                 Id = annotationId,
                 ImageId = image.Id,
-                CategoryId = category.Id,
+                CategoryId = own!.Id,
                 Bbox = bbox,
-                Area = bbox[2] * bbox[3],
+                Area = unchanged ? oldAnnotation!.Area : source.Shape is PolygonShape ? Math.Abs(ShoelaceArea(source.Shape.Points)) : bbox[2] * bbox[3],
                 IsCrowd = source.Crowd ? 1 : 0,
-                Segmentation = BuildSegmentation(source.Shape, oldAnnotation?.Segmentation),
+                Segmentation = unchanged ? oldAnnotation!.Segmentation.Clone() : BuildSegmentation(source.Shape, oldAnnotation?.Segmentation),
                 Attributes = MergeAttributes(oldAnnotation?.Attributes, BuildAnnotationAttributes(source)),
                 ExtensionData = oldAnnotation?.ExtensionData
             };
             root.Annotations.Add(annotation);
         }
         ReindexAnnotations(image.Id);
+        var hasAnnotations = annotationsByImage.ContainsKey(image.Id);
+        Images = Images.Select(i => i.ImageId == image.Id
+            ? i with { HasAnnotations = hasAnnotations, Status = document.WorkflowStatus, Split = document.Split, Quality = document.QualityStatus }
+            : i).ToArray();
         if (Index is not null)
-            await Index.UpdateWorkflowAsync(image.Id, document.WorkflowStatus, document.Reviewer, cancellationToken);
+            await Index.UpdateWorkflowAsync(image.Id, document.WorkflowStatus, document.Reviewer, hasAnnotations, cancellationToken);
         IsDirty = true;
         document.IsDirty = false;
     }
@@ -259,6 +271,12 @@ public sealed class CocoDatasetStore : IAnnotationStorePlugin, IDisposable
             ? new RectangleShape { X = annotation.Bbox[0], Y = annotation.Bbox[1], Width = annotation.Bbox[2], Height = annotation.Bbox[3] }
             : null;
     }
+
+    private static bool SamePoints(IReadOnlyList<Point2D> a, IReadOnlyList<Point2D> b) =>
+        a.Count == b.Count && a.Zip(b).All(p => Math.Abs(p.First.X - p.Second.X) < 0.001 && Math.Abs(p.First.Y - p.Second.Y) < 0.001);
+
+    private static double ShoelaceArea(IReadOnlyList<Point2D> points) => points.Select((p, i) =>
+        p.X * points[(i + 1) % points.Count].Y - points[(i + 1) % points.Count].X * p.Y).Sum() / 2;
 
     private static List<double> GetBbox(IReadOnlyList<Point2D> points) => points.Count == 0 ? [0, 0, 0, 0]
         : [points.Min(p => p.X), points.Min(p => p.Y), points.Max(p => p.X) - points.Min(p => p.X), points.Max(p => p.Y) - points.Min(p => p.Y)];

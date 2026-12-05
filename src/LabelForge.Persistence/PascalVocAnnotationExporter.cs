@@ -64,8 +64,9 @@ public sealed class PascalVocAnnotationExporter : IAnnotationExporter
             writer.WriteStartElement("object");
             writer.WriteElementString("name", annotation.Label);
             writer.WriteElementString("pose", "Unspecified");
-            writer.WriteElementString("truncated", "0");
-            writer.WriteElementString("difficult", "0");
+            writer.WriteElementString("truncated", annotation.Truncated ? "1" : "0");
+            var difficult = annotation.Attributes.TryGetValue("difficult", out var d) && (d == "1" || d.Equals("true", StringComparison.OrdinalIgnoreCase));
+            writer.WriteElementString("difficult", difficult ? "1" : "0");
             writer.WriteStartElement("bndbox");
             writer.WriteElementString("xmin", ((int)Math.Round(xmin)).ToString());
             writer.WriteElementString("ymin", ((int)Math.Round(ymin)).ToString());

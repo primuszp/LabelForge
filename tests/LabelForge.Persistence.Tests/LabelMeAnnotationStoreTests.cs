@@ -16,7 +16,12 @@ public sealed class LabelMeAnnotationStoreTests
         polygon.Vertices.Add(new Point2D(10, 20));
         polygon.Vertices.Add(new Point2D(30, 40));
         polygon.Vertices.Add(new Point2D(50, 20));
-        document.Annotations.Add(new Annotation { Label = "crack", Shape = polygon });
+        document.Annotations.Add(new Annotation
+        {
+            Label = "crack", Shape = polygon, IsSuggestion = true,
+            WorkflowStatus = AnnotationWorkflowStatus.AiGenerated, Source = AnnotationSourceKind.Yolo, ModelName = "yolo11n"
+        });
+        document.Split = DatasetSplit.Validation;
 
         var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
         var store = new LabelMeAnnotationStore();
@@ -31,6 +36,12 @@ public sealed class LabelMeAnnotationStoreTests
             var loadedPolygon = Assert.IsType<PolygonShape>(annotation.Shape);
             Assert.Equal(3, loadedPolygon.Vertices.Count);
             Assert.Equal(new Point2D(30, 40), loadedPolygon.Vertices[1]);
+            Assert.True(annotation.IsSuggestion);
+            Assert.Equal(AnnotationWorkflowStatus.AiGenerated, annotation.WorkflowStatus);
+            Assert.Equal(AnnotationSourceKind.Yolo, annotation.Source);
+            Assert.Equal("yolo11n", annotation.ModelName);
+            Assert.Equal(document.Annotations[0].Id, annotation.Id);
+            Assert.Equal(DatasetSplit.Validation, loaded.Split);
         }
         finally
         {
