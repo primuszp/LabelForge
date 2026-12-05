@@ -25,4 +25,11 @@
     <sys:String x:Key="Format.ChoosePrompt">This folder holds several annotation formats. Which one do you work with?</sys:String>
     <sys:String x:Key="Action.Cancel">Cancel</sys:String>
     <sys:String x:Key="Workspace.Missing">Folder not found: {0}</sys:String>
+    <sys:String x:Key="Progress.All">All</sys:String>
+    <sys:String x:Key="Progress.Unlabeled">Unlabeled</sys:String>
+    <sys:String x:Key="Progress.Labeled">Labeled</sys:String>
+    <sys:String x:Key="Progress.Reviewed">Reviewed</sys:String>
+    <sys:String x:Key="Progress.Unsaved">Unsaved</sys:String>
+    <sys:String x:Key="Progress.Summary">{0} / {1} labeled · {2} reviewed</sys:String>
+    <sys:String x:Key="Dataset.RootGroup">(root)</sys:String>
 </ResourceDictionary>

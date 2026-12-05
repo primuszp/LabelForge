@@ -46,7 +46,11 @@ public sealed partial class MainViewModel : ObservableObject
         Inspector.VisualsChanged += (_, _) => { Redraw(); UpdateTitle(); };
         Inspector.DeleteSelectedRequested += (_, _) => Editor?.DeleteSelected();
         Metadata.Changed += (_, _) => UpdateTitle();
-        Review.Changed += (_, _) => UpdateTitle();
+        Review.Changed += (_, _) =>
+        {
+            UpdateTitle();
+            if (Document.Image is { } image) Dataset.UpdateWorkflowStatus(image.FilePath, Review.Status);
+        };
         Dataset.ImageNavigated += async (_, entry) => await NavigateToImageAsync(entry);
         saveQueue.SaveSucceeded += (_, key) => OnBackgroundSaveSucceeded(key);
         saveQueue.SaveFailed += (_, e) => Status.SaveErrorText = string.Format(
@@ -576,6 +580,7 @@ public sealed partial class MainViewModel : ObservableObject
         Image = bitmap;
         Document = loaded;
         currentDocumentPlugin = plugin;
+        Dataset.UpdateWorkflowStatus(imagePath, loaded.WorkflowStatus);
         UpdateTitle();
         Editor?.FitImageToWindow();
     }

@@ -44,6 +44,19 @@
         </Border>
 
         <Border DockPanel.Dock="Top" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="8,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding SummaryText}" FontSize="10" VerticalAlignment="Center"
+                           Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                <ComboBox Grid.Column="1" Height="24" MinWidth="96" Margin="6,0,0,0" FontSize="10"
+                          ItemsSource="{Binding ProgressFilters}" DisplayMemberPath="DisplayName"
+                          SelectedValuePath="Value" SelectedValue="{Binding ProgressFilter}"/>
+            </Grid>
+        </Border>
+
+        <Border DockPanel.Dock="Top" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="8,6">
             <StackPanel>
                 <TextBox Height="26" Padding="6,3" FontSize="11" ToolTip="Kereses fajlnev alapjan"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>

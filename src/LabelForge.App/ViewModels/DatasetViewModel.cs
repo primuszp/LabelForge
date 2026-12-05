@@ -55,6 +55,10 @@ public sealed class DatasetImageEntry : INotifyPropertyChanged
 
 public sealed record StatusFilterOption(string DisplayName, AnnotationWorkflowStatus? Status);
 
+public enum ProgressFilter { All, Unlabeled, Labeled, Reviewed, Unsaved }
+
+public sealed record ProgressFilterOption(string DisplayName, ProgressFilter Value);
+
 public sealed class DatasetViewModel : INotifyPropertyChanged
 {
     private const string AllMonths = "Minden honap";
@@ -72,12 +76,21 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
             new("Jovahagyott", AnnotationWorkflowStatus.Approved), new("Elutasitott", AnnotationWorkflowStatus.Rejected)
         ];
         selectedStatusFilter = StatusFilters[0];
+        ProgressFilters =
+        [
+            new(Localize("Progress.All", "All"), ProgressFilter.All),
+            new(Localize("Progress.Unlabeled", "Unlabeled"), ProgressFilter.Unlabeled),
+            new(Localize("Progress.Labeled", "Labeled"), ProgressFilter.Labeled),
+            new(Localize("Progress.Reviewed", "Reviewed"), ProgressFilter.Reviewed),
+            new(Localize("Progress.Unsaved", "Unsaved"), ProgressFilter.Unsaved)
+        ];
         PreviousCommand = new RelayCommand(NavigatePrev, () => HasPrevious);
         NextCommand = new RelayCommand(NavigateNext, () => HasNext);
         NextUnlabeledCommand = new RelayCommand(NavigateNextUnlabeled);
         LoadMoreCommand = new AsyncRelayCommand(LoadMoreAsync, () => CanLoadMore && !IsLoading);
         Images.CollectionChanged += (_, _) =>
         {
+            currentIndex = selectedImage is null ? -1 : Images.IndexOf(selectedImage); // a refilter keeps the selection
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(PositionText));
             RefreshNavigation();
@@ -90,6 +103,95 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
     public IAsyncRelayCommand LoadMoreCommand { get; }
     public IReadOnlyList<StatusFilterOption> StatusFilters { get; }
     public bool IsEmpty => Images.Count == 0;
+    public IReadOnlyList<ProgressFilterOption> ProgressFilters { get; }
+
+    // ── Progress (whole folder, independent of the filter) ──
+
+    /// <summary>Every image of a folder or full dataset; empty for paged (indexed) datasets, where Images is all we have.</summary>
+    private readonly List<DatasetImageEntry> allEntries = [];
+    private ProgressFilter progressFilter;
+
+    private IReadOnlyList<DatasetImageEntry> CountSource => allEntries.Count > 0 ? allEntries : Images;
+    public int TotalCount => CountSource.Count;
+    public int LabeledCount => CountSource.Count(e => e.HasAnnotations);
+    public int ReviewedCount => CountSource.Count(IsReviewed);
+    public string SummaryText => string.Format(Localize("Progress.Summary", "{0} / {1} labeled · {2} reviewed"),
+        LabeledCount, TotalCount, ReviewedCount);
+
+    /// <summary>Shows only matching images; the current image stays until the user navigates away from it.</summary>
+    public ProgressFilter ProgressFilter
+    {
+        get => progressFilter;
+        set
+        {
+            if (progressFilter == value) return;
+            progressFilter = value;
+            OnPropertyChanged();
+            ApplyProgressFilter();
+        }
+    }
+
+    public void RefreshProgress()
+    {
+        OnPropertyChanged(nameof(TotalCount));
+        OnPropertyChanged(nameof(LabeledCount));
+        OnPropertyChanged(nameof(ReviewedCount));
+        OnPropertyChanged(nameof(SummaryText));
+    }
+
+    public void UpdateWorkflowStatus(string imagePath, AnnotationWorkflowStatus status)
+    {
+        if (FindEntry(imagePath) is not { } entry) return;
+        entry.WorkflowStatus = status;
+        RefreshProgress();
+    }
+
+    private static bool IsReviewed(DatasetImageEntry e) => e.WorkflowStatus is AnnotationWorkflowStatus.Reviewed or AnnotationWorkflowStatus.Approved;
+
+    private bool Matches(DatasetImageEntry e) => progressFilter switch
+    {
+        ProgressFilter.Unlabeled => !e.HasAnnotations,
+        ProgressFilter.Labeled => e.HasAnnotations,
+        ProgressFilter.Reviewed => IsReviewed(e),
+        ProgressFilter.Unsaved => e.IsUnsaved,
+        _ => true
+    };
+
+    /// <summary>The filtered list, always including <paramref name="keep"/> so the image being worked on never vanishes.</summary>
+    private List<DatasetImageEntry> Filtered(DatasetImageEntry? keep) =>
+        allEntries.Where(e => ReferenceEquals(e, keep) || Matches(e)).ToList();
+
+    private void ApplyProgressFilter()
+    {
+        if (allEntries.Count == 0) return;
+        var current = SelectedImage;
+        Images.ReplaceAll(allEntries.Where(Matches));
+        if (current is not null && Images.Contains(current)) OnPropertyChanged(nameof(PositionText));
+        else if (Images.Count > 0) NavigateTo(0);
+        else SelectedImage = null;
+    }
+
+    /// <summary>Replaces the whole entry list (folder or full dataset) and shows it through the current filter.</summary>
+    private void SetEntries(IEnumerable<DatasetImageEntry> entries)
+    {
+        allEntries.Clear();
+        allEntries.AddRange(entries);
+        Images.ReplaceAll(allEntries.Where(Matches));
+        RefreshProgress();
+    }
+
+    private DatasetImageEntry? FindEntry(string imagePath) =>
+        CountSource.FirstOrDefault(e => string.Equals(e.FilePath, imagePath, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Subfolder relative to the dataset root; images in the root share one group.</summary>
+    private static string GroupFor(string root, string file, string rootGroup)
+    {
+        var relative = Path.GetRelativePath(root, Path.GetDirectoryName(file)!);
+        return relative == "." ? rootGroup : relative;
+    }
+
+    private static string Localize(string key, string fallback) =>
+        System.Windows.Application.Current?.TryFindResource(key)?.ToString() ?? fallback;
 
     public string SearchText
     {
@@ -188,22 +290,17 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
         hasAnnotations = annotationProbe;
         SelectedImage = null;
         DetachIndex();
-        Images.Clear();
 
-        var files = Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
+        var rootGroup = Localize("Dataset.RootGroup", "(root)");
+        SetEntries(Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
             .Where(f => ImageExtensions.Contains(Path.GetExtension(f).ToLowerInvariant()))
-            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase);
-
-        foreach (var file in files)
-        {
-            var entry = new DatasetImageEntry
+            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+            .Select(file => new DatasetImageEntry
             {
                 FilePath = file,
-                TaskName = "Képek",
+                TaskName = GroupFor(path, file, rootGroup),
                 HasAnnotations = HasAnnotationSidecar(file)
-            };
-            Images.Add(entry);
-        }
+            }));
 
         if (Images.Count > 0)
         {
@@ -255,10 +352,10 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
 
     public void RefreshAnnotationState(string imagePath)
     {
-        var entry = Images.FirstOrDefault(e => string.Equals(e.FilePath, imagePath, StringComparison.OrdinalIgnoreCase));
-        if (entry is not null)
+        if (FindEntry(imagePath) is { } entry)
         {
             entry.HasAnnotations = HasAnnotationSidecar(imagePath);
+            RefreshProgress();
         }
     }
 
@@ -268,6 +365,7 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
         hasAnnotations = plugin.HasAnnotations;
         SelectedImage = null;
         DetachIndex();
+        var rootGroup = Localize("Dataset.RootGroup", "(root)"); // resources are UI-thread only
         var entries = await Task.Run(() =>
         {
             var files = Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
@@ -282,7 +380,7 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
                 result[i] = new DatasetImageEntry
                 {
                     FilePath = files[i],
-                    TaskName = group?.Task ?? "Képek",
+                    TaskName = group?.Task ?? GroupFor(path, files[i], rootGroup),
                     HasAnnotations = plugin.HasAnnotations(files[i])
                 };
                 if (i % 50 == 0 || i == files.Length - 1)
@@ -290,7 +388,7 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
             }
             return result;
         });
-        Images.ReplaceAll(entries);
+        SetEntries(entries);
         if (Images.Count > 0) NavigateTo(0);
         OnPropertyChanged(nameof(PositionText));
     }
@@ -301,7 +399,7 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
         hasAnnotations = null;
         SelectedImage = null;
         DetachIndex();
-        Images.ReplaceAll(entries);
+        SetEntries(entries);
         if (Images.Count > 0) NavigateTo(0);
         OnPropertyChanged(nameof(PositionText));
     }
@@ -311,6 +409,7 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
         FolderPath = Path.GetDirectoryName(datasetPath);
         index = datasetIndex;
         hasAnnotations = null;
+        allEntries.Clear(); // paged: progress and filter work on the loaded page only
         Months.Clear();
         Months.Add(AllMonths);
         foreach (var month in await index.GetMonthsAsync()) Months.Add(month);
@@ -392,7 +491,14 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
             return;
         }
 
-        SelectedImage = Images[index];
+        var target = Images[index];
+        // Leaving an image is when it may drop out of the filter (e.g. it just got labelled under "Unlabeled").
+        if (progressFilter != ProgressFilter.All && allEntries.Count > 0)
+        {
+            var filtered = Filtered(target);
+            if (!filtered.SequenceEqual(Images)) Images.ReplaceAll(filtered);
+        }
+        SelectedImage = target;
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>

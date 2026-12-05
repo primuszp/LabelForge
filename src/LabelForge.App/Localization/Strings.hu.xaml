@@ -25,4 +25,11 @@
     <sys:String x:Key="Format.ChoosePrompt">A mappában több címkeformátum is van. Melyikkel dolgozol?</sys:String>
     <sys:String x:Key="Action.Cancel">Mégse</sys:String>
     <sys:String x:Key="Workspace.Missing">A mappa nem található: {0}</sys:String>
+    <sys:String x:Key="Progress.All">Mind</sys:String>
+    <sys:String x:Key="Progress.Unlabeled">Címkézetlen</sys:String>
+    <sys:String x:Key="Progress.Labeled">Címkézett</sys:String>
+    <sys:String x:Key="Progress.Reviewed">Ellenőrzött</sys:String>
+    <sys:String x:Key="Progress.Unsaved">Nem mentett</sys:String>
+    <sys:String x:Key="Progress.Summary">{0} / {1} címkézett · {2} ellenőrzött</sys:String>
+    <sys:String x:Key="Dataset.RootGroup">(gyökér)</sys:String>
 </ResourceDictionary>

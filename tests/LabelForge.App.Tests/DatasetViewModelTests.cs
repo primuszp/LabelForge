@@ -1,5 +1,6 @@
 using System.IO;
 using LabelForge.App.ViewModels;
+using LabelForge.Core;
 using static LabelForge.App.Tests.TestImages;
 
 namespace LabelForge.App.Tests;
@@ -64,5 +65,64 @@ public class DatasetNextUnlabeledTests
         vm.Images[1].HasAnnotations = true;
         vm.NextUnlabeledCommand.Execute(null);
         Assert.Same(vm.Images[0], vm.SelectedImage);
+    }
+}
+
+public class DatasetProgressTests
+{
+    private readonly string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"lf-pr-{Guid.NewGuid():N}")).FullName;
+
+    private DatasetViewModel LoadedVm(params string[] relativeImages)
+    {
+        foreach (var relative in relativeImages)
+        {
+            var path = Path.Combine(folder, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            WritePngTo(path, 4, 4);
+        }
+        var vm = new DatasetViewModel();
+        vm.LoadFolder(folder);
+        return vm;
+    }
+
+    [Fact]
+    public void Counts_ReflectEntries()
+    {
+        var vm = LoadedVm("0.png", "1.png", "2.png");
+        vm.Images[0].HasAnnotations = true;
+        vm.Images[1].WorkflowStatus = AnnotationWorkflowStatus.Reviewed;
+        Assert.Equal((3, 1, 1), (vm.TotalCount, vm.LabeledCount, vm.ReviewedCount));
+    }
+
+    [Fact]
+    public void ProgressFilter_Unlabeled_ShowsOnlyUnlabeled()
+    {
+        var vm = LoadedVm("0.png", "1.png", "2.png");
+        vm.Images[1].HasAnnotations = true;
+        vm.ProgressFilter = ProgressFilter.Unlabeled;
+        Assert.Equal(2, vm.Images.Count);
+        Assert.All(vm.Images, e => Assert.False(e.HasAnnotations));
+        Assert.Equal(3, vm.TotalCount);
+    }
+
+    [Fact]
+    public void ProgressFilter_CurrentImageBecomesLabeled_StaysUntilNavigation()
+    {
+        var vm = LoadedVm("0.png", "1.png", "2.png");
+        vm.ProgressFilter = ProgressFilter.Unlabeled;
+        var first = vm.SelectedImage!;
+        first.HasAnnotations = true;
+        Assert.Contains(first, vm.Images);
+        vm.NextCommand.Execute(null);
+        Assert.DoesNotContain(first, vm.Images);
+        Assert.Equal("1.png", vm.SelectedImage!.FileName);
+        Assert.Equal("1 / 2", vm.PositionText);
+    }
+
+    [Fact]
+    public void LoadFolder_GroupsBySubfolder()
+    {
+        var vm = LoadedVm(Path.Combine("a", "x.png"), Path.Combine("b", "c", "y.png"), "z.png");
+        Assert.Equal(["a", Path.Combine("b", "c"), "(root)"], vm.Images.Select(e => e.TaskName));
     }
 }
