@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <sys:String x:Key="Menu.File">File</sys:String><sys:String x:Key="Menu.Edit">Edit</sys:String>
-    <sys:String x:Key="Menu.View">View</sys:String><sys:String x:Key="Menu.Tools">Tools</sys:String>
+    <sys:String x:Key="Menu.View">View</sys:String><sys:String x:Key="Menu.ResetToolAfterDraw">Reset tool after drawing</sys:String><sys:String x:Key="Menu.AskClassAfterDraw">Ask for class after drawing</sys:String><sys:String x:Key="Menu.Tools">Tools</sys:String>
     <sys:String x:Key="Menu.Export">Export</sys:String><sys:String x:Key="Menu.Language">Language</sys:String>
     <sys:String x:Key="Language.Auto">Automatic (system)</sys:String><sys:String x:Key="Language.English">English</sys:String><sys:String x:Key="Language.Hungarian">Hungarian</sys:String>
     <sys:String x:Key="Action.NewProject">New project…</sys:String><sys:String x:Key="Action.OpenProject">Open project…</sys:String>

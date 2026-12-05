@@ -52,6 +52,9 @@ public sealed partial class MainViewModel : ObservableObject
         projectService.ProjectChanged += (_, _) => OnProjectChanged();
         Status.SetTool(AnnotationTool.Select);
         OnDocumentChanged(null, document);
+        var preferences = EditorPreferences.Load(EditorPreferences.DefaultPath);
+        resetToolAfterDraw = preferences.ResetToolAfterDraw;
+        askClassAfterDraw = preferences.AskClassAfterDraw;
     }
 
     /// <summary>Set by the window: canvas and viewport operations.</summary>
@@ -81,6 +84,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private int renderRevision;
     [ObservableProperty] private bool isProjectOpen;
     [ObservableProperty] private string languagePreference = LocalizationService.Preference;
+    [ObservableProperty] private bool resetToolAfterDraw;
+    [ObservableProperty] private bool askClassAfterDraw;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(QuickDetectCommand), nameof(QuickSegmentCommand))]
@@ -846,4 +851,19 @@ public sealed partial class MainViewModel : ObservableObject
 
     private static string Localize(string key, string fallback) =>
         System.Windows.Application.Current?.TryFindResource(key)?.ToString() ?? fallback;
+
+    partial void OnResetToolAfterDrawChanged(bool value) => SavePreferences();
+    partial void OnAskClassAfterDrawChanged(bool value) => SavePreferences();
+
+    private void SavePreferences()
+    {
+        try
+        {
+            new EditorPreferences { ResetToolAfterDraw = ResetToolAfterDraw, AskClassAfterDraw = AskClassAfterDraw }.Save(EditorPreferences.DefaultPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            dialogs.ShowMessage($"A beállítás nem menthető:\n{ex.Message}", kind: MessageKind.Warning);
+        }
+    }
 }

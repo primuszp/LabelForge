@@ -1,4 +1,4 @@
-using System.Collections.Specialized;
+﻿using System.Collections.Specialized;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -63,8 +63,11 @@ public sealed class AnnotationCanvas : Canvas
     }
 
     public event EventHandler<AnnotationTool>? ActiveToolChanged;
+    private AnnotationTool? toolBeforeHandleDrag;
     public event EventHandler? SelectionChanged;
     public event EventHandler<string>? InteractionHintChanged;
+    /// <summary>Raised after the user finishes drawing a new annotation.</summary>
+    public event EventHandler<Annotation>? AnnotationCreated;
 
     /// <summary>
     /// Optional lookup: given a label name, returns per-category visual overrides.
@@ -91,6 +94,16 @@ public sealed class AnnotationCanvas : Canvas
     {
         get => (int)GetValue(RenderRevisionProperty);
         set => SetValue(RenderRevisionProperty, value);
+    }
+
+    /// <summary>When true, the tool falls back to Select after each finished shape; otherwise it stays active.</summary>
+    public static readonly DependencyProperty ResetToolAfterDrawProperty =
+        DependencyProperty.Register(nameof(ResetToolAfterDraw), typeof(bool), typeof(AnnotationCanvas), new PropertyMetadata(false));
+
+    public bool ResetToolAfterDraw
+    {
+        get => (bool)GetValue(ResetToolAfterDrawProperty);
+        set => SetValue(ResetToolAfterDrawProperty, value);
     }
 
     public static readonly DependencyProperty ActiveToolProperty =
@@ -434,6 +447,7 @@ public sealed class AnnotationCanvas : Canvas
             var handleHit = HitTestHandle(point);
             if (handleHit is not null)
             {
+                toolBeforeHandleDrag = ActiveTool;
                 ActiveTool = AnnotationTool.Select;
                 handleAnnotation = handleHit.Value.Annotation;
                 handleIndex = handleHit.Value.HandleIndex;
@@ -535,8 +549,7 @@ public sealed class AnnotationCanvas : Canvas
         if (ActiveTool == AnnotationTool.Point)
         {
             SaveUndoState();
-            AddAnnotation(new PointShape { Point = point });
-            ActiveTool = AnnotationTool.Select;
+            CompleteDrawing(AddAnnotation(new PointShape { Point = point }));
             return;
         }
 
@@ -690,7 +703,8 @@ public sealed class AnnotationCanvas : Canvas
     {
         if ((ActiveTool == AnnotationTool.Rectangle || ActiveTool == AnnotationTool.Circle || ActiveTool == AnnotationTool.FreehandPolygon) && activeAnnotation is not null)
         {
-            if (!IsValidShape(activeAnnotation.Shape))
+            var created = IsValidShape(activeAnnotation.Shape) ? activeAnnotation : null;
+            if (created is null)
                 Document?.Annotations.Remove(activeAnnotation);
             activeAnnotation = null;
             dragStart = null;
@@ -698,7 +712,8 @@ public sealed class AnnotationCanvas : Canvas
             circleRadiusPoint = null;
             lastDraftPoint = null;
             ReleaseMouseCapture();
-            ActiveTool = AnnotationTool.Select;
+            CompleteDrawing(created);
+            return;
         }
 
         if (ActiveTool == AnnotationTool.Select)
@@ -720,6 +735,13 @@ public sealed class AnnotationCanvas : Canvas
             selectionBox = null;
             ReleaseMouseCapture();
             InvalidateVisual();
+
+            // A handle grabbed with a drawing tool hands the tool back once the edit ends.
+            if (toolBeforeHandleDrag is { } previousTool)
+            {
+                toolBeforeHandleDrag = null;
+                if (!ResetToolAfterDraw) ActiveTool = previousTool;
+            }
         }
     }
 
@@ -745,6 +767,7 @@ public sealed class AnnotationCanvas : Canvas
             else
             {
                 activeAnnotation = null;
+                ActiveTool = AnnotationTool.Select; // Esc leaves a sticky drawing tool
                 InvalidateVisual();
             }
 
@@ -1180,10 +1203,14 @@ public sealed class AnnotationCanvas : Canvas
 
     private void FinishPolyline()
     {
+        Annotation? created = null;
         if (activeAnnotation?.Shape is LineShape line)
         {
             if (line.Vertices.Count > 2)
+            {
                 line.Vertices.RemoveAt(line.Vertices.Count - 1); // remove floating preview vertex
+                created = activeAnnotation;
+            }
             else
                 Document?.Annotations.Remove(activeAnnotation); // too short, discard
         }
@@ -1193,22 +1220,31 @@ public sealed class AnnotationCanvas : Canvas
         lastDraftPoint = null;
         ReleaseMouseCapture();
         InvalidateVisual();
-        ActiveTool = AnnotationTool.Select;
+        CompleteDrawing(created);
     }
 
     private void FinishPolygon()
     {
+        Annotation? created = null;
         if (activeAnnotation?.Shape is PolygonShape polygon)
         {
             if (polygon.Vertices.Count > 1) polygon.Vertices.RemoveAt(polygon.Vertices.Count - 1);
             if (polygon.Vertices.Count < 3) Document?.Annotations.Remove(activeAnnotation);
+            else created = activeAnnotation;
         }
         isPolygonDrawing = false;
         activeAnnotation = null;
         ReleaseMouseCapture();
         InteractionHintChanged?.Invoke(this, string.Empty);
         InvalidateVisual();
-        ActiveTool = AnnotationTool.Select;
+        CompleteDrawing(created);
+    }
+
+    /// <summary>Reports a finished shape and keeps the drawing tool unless <see cref="ResetToolAfterDraw"/>.</summary>
+    private void CompleteDrawing(Annotation? created)
+    {
+        if (created is not null) AnnotationCreated?.Invoke(this, created);
+        if (ResetToolAfterDraw) ActiveTool = AnnotationTool.Select;
     }
 
     private void RemoveLastDraftVertex()
@@ -1434,15 +1470,17 @@ public sealed class AnnotationCanvas : Canvas
         }
     }
 
-    private void AddAnnotation(AnnotationShape shape)
+    private Annotation AddAnnotation(AnnotationShape shape)
     {
-        Document?.Annotations.Add(CreateAnnotation(shape));
+        var annotation = CreateAnnotation(shape);
+        Document?.Annotations.Add(annotation);
         if (Document is not null)
         {
             Document.IsDirty = true;
         }
 
         InvalidateVisual();
+        return annotation;
     }
 
     private Annotation CreateAnnotation(AnnotationShape shape)
