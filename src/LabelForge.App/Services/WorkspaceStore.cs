@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -9,6 +9,7 @@ public sealed record WorkspaceEntry(string Folder, string FormatId, string? Data
 {
     [JsonIgnore] public string Name => Path.GetFileName(Folder.TrimEnd('\\', '/'));
     [JsonIgnore] public bool Exists => Directory.Exists(Folder);
+    [JsonIgnore] public DateTime LastOpenedLocal => LastOpened.ToLocalTime();
     [JsonIgnore] public double Progress => Total == 0 ? 0 : (double)Labeled / Total;
 }
 

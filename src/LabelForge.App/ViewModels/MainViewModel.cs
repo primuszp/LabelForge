@@ -57,6 +57,7 @@ public sealed partial class MainViewModel : ObservableObject
             Localize("Status.SaveFailed", "Save failed: {0}"), $"{Path.GetFileName(e.Key)} – {e.Error.Message}");
         projectService.ProjectChanged += (_, _) => OnProjectChanged();
         Status.SetTool(AnnotationTool.Select);
+        RefreshRecent();
         OnDocumentChanged(null, document);
         var preferences = EditorPreferences.Load(EditorPreferences.DefaultPath);
         resetToolAfterDraw = preferences.ResetToolAfterDraw;
@@ -71,6 +72,32 @@ public sealed partial class MainViewModel : ObservableObject
 
     public DatasetViewModel Dataset { get; } = new();
     public WorkspaceStore Workspaces { get; } = new(WorkspaceStore.DefaultPath);
+    public ObservableCollection<WorkspaceEntry> RecentWorkspaces { get; } = [];
+    private WorkspaceEntry? currentWorkspace;
+
+    private void RefreshRecent()
+    {
+        RecentWorkspaces.Clear();
+        foreach (var entry in Workspaces.Recent) RecentWorkspaces.Add(entry);
+    }
+
+    /// <summary>Stores the open folder's progress so the start screen shows it next time.</summary>
+    private void SaveWorkspaceProgress()
+    {
+        if (currentWorkspace is null) return;
+        Workspaces.Upsert(currentWorkspace with { Total = Dataset.TotalCount, Labeled = Dataset.LabeledCount });
+        RefreshRecent();
+    }
+
+    [RelayCommand]
+    private Task OpenRecentAsync(WorkspaceEntry entry) => OpenWorkspaceAsync(entry.Folder);
+
+    [RelayCommand]
+    private void ForgetRecent(WorkspaceEntry entry)
+    {
+        Workspaces.Remove(entry.Folder);
+        RefreshRecent();
+    }
     public LabelClassesViewModel Labels { get; }
     public AnnotationInspectorViewModel Inspector { get; } = new();
     public ImageMetadataViewModel Metadata { get; } = new();
@@ -272,8 +299,8 @@ public sealed partial class MainViewModel : ObservableObject
             }
         }
 
-        Workspaces.Upsert(new WorkspaceEntry(folderPath, format.Id, format.DatasetFile, DateTime.UtcNow,
-            Dataset.Images.Count, Dataset.Images.Count(i => i.HasAnnotations)));
+        currentWorkspace = new WorkspaceEntry(folderPath, format.Id, format.DatasetFile, DateTime.UtcNow, 0, 0);
+        SaveWorkspaceProgress();
     }
 
     private async Task<DetectedFormat?> ResolveFormatAsync(string folderPath)
@@ -475,6 +502,8 @@ public sealed partial class MainViewModel : ObservableObject
                 activeCocoDataset.Dispose();
                 activeCocoDataset = null;
             }
+            SaveWorkspaceProgress();
+            currentWorkspace = null;
             return true;
         }
         catch (Exception ex)
@@ -508,6 +537,7 @@ public sealed partial class MainViewModel : ObservableObject
             return false;
         }
 
+        SaveWorkspaceProgress();
         activeCocoDataset?.Dispose();
         await aiJobService.DisposeAsync();
         sam3Segmentor?.Dispose();

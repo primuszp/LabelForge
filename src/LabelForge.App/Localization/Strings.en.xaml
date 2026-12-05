@@ -25,6 +25,12 @@
     <sys:String x:Key="Format.ChoosePrompt">This folder holds several annotation formats. Which one do you work with?</sys:String>
     <sys:String x:Key="Action.Cancel">Cancel</sys:String>
     <sys:String x:Key="Workspace.Missing">Folder not found: {0}</sys:String>
+    <sys:String x:Key="Start.Title">Get started</sys:String>
+    <sys:String x:Key="Start.OpenFolder">Open folder</sys:String>
+    <sys:String x:Key="Start.OpenDataset">Open COCO dataset</sys:String>
+    <sys:String x:Key="Start.OpenImage">Open image</sys:String>
+    <sys:String x:Key="Start.Recent">Recent</sys:String>
+    <sys:String x:Key="Start.Forget">Remove from list</sys:String>
     <sys:String x:Key="Progress.All">All</sys:String>
     <sys:String x:Key="Progress.Unlabeled">Unlabeled</sys:String>
     <sys:String x:Key="Progress.Labeled">Labeled</sys:String>

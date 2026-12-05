@@ -453,29 +453,71 @@
                                          VerticalAlignment="Bottom"
                                          Margin="0,0,12,12"/>
 
-                <!-- Empty state overlay -->
-                <StackPanel Visibility="{Binding HasImage, Converter={StaticResource BoolVis}, ConverterParameter=invert}"
-                            VerticalAlignment="Center"
-                            HorizontalAlignment="Center">
-                    <Path Data="M4,2 H10 L14,6 V15 H2 V2 Z M10,2 V6 H14 M6,10 H10 M6,12 H10 M6,8 H10"
-                          Fill="Transparent"
-                          Stroke="{StaticResource TextMutedBrush}"
-                          StrokeThickness="1"
-                          StrokeLineJoin="Round"
-                          Stretch="Uniform"
-                          Width="48" Height="48"
-                          HorizontalAlignment="Center"
-                          Margin="0,0,0,14"/>
-                    <TextBlock Text="Open an image to start annotating"
-                               Foreground="{StaticResource TextMutedBrush}"
-                               FontSize="16"
-                               HorizontalAlignment="Center"/>
-                    <TextBlock Text="Ctrl+O  ·  or drag and drop"
-                               Foreground="{StaticResource TextMutedBrush}"
-                               FontSize="12"
-                               HorizontalAlignment="Center"
-                               Margin="0,6,0,0"/>
-                </StackPanel>
+                <!-- Start screen (no image open) -->
+                <Border Visibility="{Binding HasImage, Converter={StaticResource BoolVis}, ConverterParameter=invert}"
+                        VerticalAlignment="Center" HorizontalAlignment="Center" Width="460" Padding="20"
+                        Background="{StaticResource PanelBgBrush}" BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="6">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Start.Title}" FontSize="18" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,12"/>
+                        <WrapPanel Margin="0,0,0,16">
+                            <Button Style="{StaticResource AccentButtonStyle}" Margin="0,0,6,6" Content="{DynamicResource Start.OpenFolder}" Command="{Binding OpenFolderCommand}"/>
+                            <Button Style="{StaticResource GhostButtonStyle}" Margin="0,0,6,6" Content="{DynamicResource Start.OpenDataset}" Command="{Binding OpenDatasetCommand}"/>
+                            <Button Style="{StaticResource GhostButtonStyle}" Margin="0,0,6,6" Content="{DynamicResource Start.OpenImage}" Command="{Binding OpenImageCommand}"/>
+                        </WrapPanel>
+                        <TextBlock Text="{DynamicResource Start.Recent}" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                        <ItemsControl ItemsSource="{Binding RecentWorkspaces}" MaxHeight="320">
+                            <ItemsControl.Template>
+                                <ControlTemplate TargetType="ItemsControl">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                                </ControlTemplate>
+                            </ItemsControl.Template>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid x:Name="Row" Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Button Style="{StaticResource GhostButtonStyle}" HorizontalContentAlignment="Stretch" Padding="8,4"
+                                                ToolTip="{Binding Folder}"
+                                                Command="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="90"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                                    <TextBlock Text="{Binding Folder}" FontSize="10" TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextMutedBrush}"/>
+                                                    <TextBlock Text="{Binding LastOpenedLocal, StringFormat=g}" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                    <TextBlock HorizontalAlignment="Right" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}">
+                                                        <Run Text="{Binding Labeled, Mode=OneWay}"/>/<Run Text="{Binding Total, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                    <ProgressBar Height="4" Margin="0,3,0,0" Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                        <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Width="22" Height="22" Margin="4,0,0,0"
+                                                Content="×" ToolTip="{DynamicResource Start.Forget}"
+                                                Command="{Binding DataContext.ForgetRecentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}"/>
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Exists}" Value="False">
+                                            <Setter TargetName="Row" Property="Opacity" Value="0.45"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="Ctrl+O  ·  drag &amp; drop" Foreground="{StaticResource TextMutedBrush}"
+                                   FontSize="11" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Border>
             </Grid>
 
             <!-- Splitter right -->
