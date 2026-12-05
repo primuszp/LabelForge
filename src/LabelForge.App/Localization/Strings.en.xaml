@@ -20,4 +20,5 @@
     <sys:String x:Key="Action.Add">Add</sys:String><sys:String x:Key="Tip.AddLabel">Add label class</sys:String><sys:String x:Key="Tip.RemoveLabel">Remove label class</sys:String><sys:String x:Key="Tip.ToggleVisibility">Toggle visibility</sys:String><sys:String x:Key="Tip.DeleteAnnotation">Delete annotation</sys:String>
     <sys:String x:Key="Status.AnnotationCount">annotations</sys:String>
     <sys:String x:Key="Status.SaveFailed">Save failed: {0}</sys:String><sys:String x:Key="Status.Retry">Retry</sys:String><sys:String x:Key="Dataset.Unsaved">Unsaved</sys:String>
+    <sys:String x:Key="ClassPicker.Filter">Search class…</sys:String>
 </ResourceDictionary>

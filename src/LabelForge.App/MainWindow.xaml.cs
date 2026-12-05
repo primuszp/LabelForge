@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -23,6 +24,7 @@ public partial class MainWindow : Window, IEditorView
         viewModel.CloseRequested += (_, _) => Close();
 
         AnnotationCanvas.LabelStyleProvider = viewModel.GetLabelStyle;
+        AnnotationCanvas.AnnotationCreated += (_, annotation) => viewModel.OnAnnotationCreated(annotation);
         MiniMap.SetViewport(Viewport);
 
         _ = viewModel.InitializeAsync();
@@ -61,6 +63,38 @@ public partial class MainWindow : Window, IEditorView
         if (!await viewModel.PrepareCloseAsync()) return;
         closeReady = true;
         _ = Dispatcher.BeginInvoke(Close);
+    }
+
+    // ── Quick class picker: focus and keys only, the choice is the view model's ──
+
+    private void ClassPickerOnOpened(object? sender, EventArgs e) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => Keyboard.Focus(ClassPickerFilterBox));
+
+    private void ClassPickerOnMouseDoubleClick(object sender, MouseButtonEventArgs e) =>
+        viewModel.AssignPickedClassCommand.Execute(ClassPickerList.SelectedItem);
+
+    private void ClassPickerOnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Enter:
+                viewModel.AssignPickedClassCommand.Execute(ClassPickerList.SelectedItem ?? viewModel.ClassPickerItems.Cast<object>().FirstOrDefault());
+                break;
+            case Key.Escape:
+                viewModel.IsClassPickerOpen = false;
+                break;
+            case Key.Down when e.OriginalSource is TextBoxBase && ClassPickerList.Items.Count > 0:
+                ClassPickerList.SelectedIndex = 0;
+                ((ListBoxItem?)ClassPickerList.ItemContainerGenerator.ContainerFromIndex(0))?.Focus();
+                break;
+            case >= Key.D1 and <= Key.D9:
+                var hotKey = e.Key - Key.D0;
+                viewModel.AssignPickedClassCommand.Execute(viewModel.Labels.Classes.FirstOrDefault(c => c.HotKey == hotKey));
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
     }
 
     // ── IEditorView ──

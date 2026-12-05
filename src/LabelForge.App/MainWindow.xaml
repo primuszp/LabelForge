@@ -6,6 +6,7 @@
         xmlns:tools="clr-namespace:LabelForge.Tools;assembly=LabelForge.Tools"
         xmlns:core="clr-namespace:LabelForge.Core;assembly=LabelForge.Core"
         xmlns:converters="clr-namespace:LabelForge.App.Converters"
+        xmlns:models="clr-namespace:LabelForge.App.Models"
         xmlns:vm="clr-namespace:LabelForge.App.ViewModels"
         d:DataContext="{d:DesignInstance vm:MainViewModel}"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -20,6 +21,7 @@
     <Window.Resources>
         <converters:BoolToVisibilityConverter x:Key="BoolVis"/>
         <converters:EqualsConverter x:Key="IsEqual"/>
+        <converters:HexToBrushConverter x:Key="HexToBrush"/>
     </Window.Resources>
 
     <Window.InputBindings>
@@ -41,6 +43,34 @@
     </Window.InputBindings>
 
     <DockPanel>
+        <!-- Quick class picker after drawing (opens at the mouse) -->
+        <Popup x:Name="ClassPicker" Placement="MousePoint" StaysOpen="False" AllowsTransparency="True"
+               IsOpen="{Binding IsClassPickerOpen, Mode=TwoWay}" Opened="ClassPickerOnOpened">
+            <Border Background="{StaticResource PanelBgBrush}" BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="6" Padding="6" Width="220"
+                    PreviewKeyDown="ClassPickerOnPreviewKeyDown">
+                <StackPanel>
+                    <TextBox x:Name="ClassPickerFilterBox" Padding="5,4" FontSize="12"
+                             Text="{Binding ClassPickerFilter, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="{DynamicResource ClassPicker.Filter}"/>
+                    <ListBox x:Name="ClassPickerList" Margin="0,4,0,0" MaxHeight="260"
+                             ItemsSource="{Binding ClassPickerItems}"
+                             MouseDoubleClick="ClassPickerOnMouseDoubleClick">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type models:LabelClass}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding HotKey}" FontSize="10"
+                                               Foreground="{StaticResource TextMutedBrush}" Margin="6,0,0,0"/>
+                                    <Border Width="10" Height="10" CornerRadius="2" Margin="0,0,6,0"
+                                            Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}"/>
+                                    <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+            </Border>
+        </Popup>
         <!-- ══════ MENU BAR ══════ -->
         <Menu DockPanel.Dock="Top"
               Background="{StaticResource PanelBgBrush}"

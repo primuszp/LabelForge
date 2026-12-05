@@ -2,7 +2,9 @@
 using System.Collections.Specialized;
 using System.IO;
 using System.Windows.Media.Imaging;
+using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LabelForge.App.Models;
 using CommunityToolkit.Mvvm.Input;
 using LabelForge.App.AI;
 using LabelForge.App.Localization;
@@ -86,6 +88,16 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string languagePreference = LocalizationService.Preference;
     [ObservableProperty] private bool resetToolAfterDraw;
     [ObservableProperty] private bool askClassAfterDraw;
+    [ObservableProperty] private bool isClassPickerOpen;
+    [ObservableProperty] private string classPickerFilter = string.Empty;
+    private Annotation? classPickerTarget;
+    private ListCollectionView? classPickerItems;
+
+    /// <summary>The label classes filtered by <see cref="ClassPickerFilter"/>; its own view so the label panel stays unfiltered.</summary>
+    public ListCollectionView ClassPickerItems => classPickerItems ??= new ListCollectionView(Labels.Classes)
+    {
+        Filter = item => item is LabelClass c && c.Name.Contains(ClassPickerFilter, StringComparison.OrdinalIgnoreCase)
+    };
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(QuickDetectCommand), nameof(QuickSegmentCommand))]
@@ -876,5 +888,38 @@ public sealed partial class MainViewModel : ObservableObject
         {
             dialogs.ShowMessage($"A beállítás nem menthető:\n{ex.Message}", kind: MessageKind.Warning);
         }
+    }
+
+    // ── Quick class picker ──
+
+    /// <summary>Called by the view when the canvas finished a shape; opens the picker if the user asked for it.</summary>
+    public void OnAnnotationCreated(Annotation annotation)
+    {
+        if (!AskClassAfterDraw) return;
+        classPickerTarget = annotation;
+        ClassPickerFilter = string.Empty;
+        IsClassPickerOpen = true;
+    }
+
+    partial void OnClassPickerFilterChanged(string value) => ClassPickerItems.Refresh();
+
+    partial void OnIsClassPickerOpenChanged(bool value)
+    {
+        if (!value) classPickerTarget = null; // closed without a pick: the shape keeps the class it was drawn with
+    }
+
+    [RelayCommand]
+    private void AssignPickedClass(LabelClass? picked)
+    {
+        if (picked is not null && classPickerTarget is { } target && Document.Annotations.Contains(target))
+        {
+            target.Label = picked.Name;
+            target.Color = picked.ColorHex;
+            Document.IsDirty = true;
+            Redraw();
+            Labels.RefreshCounts(Document.Annotations);
+            UpdateTitle();
+        }
+        IsClassPickerOpen = false;
     }
 }
