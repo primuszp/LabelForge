@@ -570,12 +570,15 @@ public sealed class AnnotationCanvas : Canvas
             return;
         }
 
-        if (ActiveTool == AnnotationTool.Rectangle || ActiveTool == AnnotationTool.Circle)
+        if (ActiveTool is AnnotationTool.Rectangle or AnnotationTool.Circle or AnnotationTool.RotatedRectangle)
         {
             SaveUndoState();
-            activeAnnotation = CreateAnnotation(ActiveTool == AnnotationTool.Rectangle
-                ? new RectangleShape(point, point)
-                : new EllipseShape(point, point));
+            activeAnnotation = CreateAnnotation(ActiveTool switch
+            {
+                AnnotationTool.Rectangle => new RectangleShape(point, point),
+                AnnotationTool.RotatedRectangle => new RotatedRectangleShape { CenterX = point.X, CenterY = point.Y },
+                _ => new EllipseShape(point, point)
+            });
             Document.Annotations.Add(activeAnnotation);
             dragStart = point;
             circleCenter = ActiveTool == AnnotationTool.Circle ? point : null;
@@ -659,7 +662,7 @@ public sealed class AnnotationCanvas : Canvas
             return;
         }
 
-        if ((ActiveTool == AnnotationTool.Rectangle || ActiveTool == AnnotationTool.Circle) &&
+        if (ActiveTool is AnnotationTool.Rectangle or AnnotationTool.Circle or AnnotationTool.RotatedRectangle &&
             activeAnnotation is not null &&
             dragStart is Point2D start &&
             e.LeftButton == MouseButtonState.Pressed)
@@ -702,6 +705,7 @@ public sealed class AnnotationCanvas : Canvas
     private static Cursor CursorForHandle(AnnotationShape shape, int index, HandleKind kind)
     {
         if (kind == HandleKind.InsertMidpoint) return Cursors.Cross;
+        if (kind == HandleKind.Rotate) return Cursors.Hand;
         if (shape is RectangleShape)
         {
             return index switch
@@ -718,7 +722,8 @@ public sealed class AnnotationCanvas : Canvas
 
     private void OnMouseUp(object sender, MouseButtonEventArgs e)
     {
-        if ((ActiveTool == AnnotationTool.Rectangle || ActiveTool == AnnotationTool.Circle || ActiveTool == AnnotationTool.FreehandPolygon) && activeAnnotation is not null)
+        if (ActiveTool is AnnotationTool.Rectangle or AnnotationTool.Circle or AnnotationTool.FreehandPolygon or AnnotationTool.RotatedRectangle
+            && activeAnnotation is not null)
         {
             var created = IsValidShape(activeAnnotation.Shape) ? activeAnnotation : null;
             if (created is null)
@@ -852,6 +857,9 @@ public sealed class AnnotationCanvas : Canvas
             case Key.O:
                 ActiveTool = AnnotationTool.Point;
                 return true;
+            case Key.T:
+                ActiveTool = AnnotationTool.RotatedRectangle;
+                return true;
             default:
                 return false;
         }
@@ -932,6 +940,13 @@ public sealed class AnnotationCanvas : Canvas
                 ellipse.Height = updatedEllipse.Height;
                 ellipse.RadiusPoint = updatedEllipse.RadiusPoint;
                 break;
+            case RotatedRectangleShape box: // drawn axis-aligned; the rotate handle turns it afterwards
+                box.CenterX = (start.X + end.X) / 2;
+                box.CenterY = (start.Y + end.Y) / 2;
+                box.Width = Math.Abs(end.X - start.X);
+                box.Height = Math.Abs(end.Y - start.Y);
+                box.Angle = 0;
+                break;
         }
     }
 
@@ -939,6 +954,7 @@ public sealed class AnnotationCanvas : Canvas
     {
         RectangleShape r => r.Width >= 2 && r.Height >= 2,
         EllipseShape e => e.Width >= 2 && e.Height >= 2,
+        RotatedRectangleShape b => b.Width >= 2 && b.Height >= 2,
         PolygonShape p => p.Vertices.Count >= 3,
         LineShape l => l.Vertices.Count >= 2,
         _ => true
@@ -967,7 +983,7 @@ public sealed class AnnotationCanvas : Canvas
         var tolerance = 10.0 / Math.Max(ViewportZoom, 0.001);
         foreach (var annotation in Document.Annotations.Reverse().Where(a => a.IsSelected && a.IsVisible))
         {
-            var handles = GetHandles(annotation.Shape);
+            var handles = GetHandles(annotation.Shape, Math.Max(ViewportZoom, 0.001));
             for (var i = 0; i < handles.Count; i++)
             {
                 if (AnnotationGeometry.Distance(handles[i].Point, point) <= tolerance)
@@ -1058,8 +1074,20 @@ public sealed class AnnotationCanvas : Canvas
             case PointShape pointShape:
                 pointShape.Point = point;
                 break;
+            case RotatedRectangleShape box when handleIndex < 4:
+                box.ResizeFromCorner(handleIndex, point);
+                break;
+            case RotatedRectangleShape box:
+                box.RotateTowards(point);
+                if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+                    box.Angle = Math.Round(box.Angle / RotateSnapDegrees) * RotateSnapDegrees;
+                break;
         }
     }
+
+    private const double RotateSnapDegrees = 15;
+    private const double RotateHandlePixels = 24;
+    private const int RotateHandleIndex = 4;
 
     private static void ResizeRectangle(RectangleShape rectangle, int handleIndex, Point2D point)
     {
@@ -1589,6 +1617,15 @@ public sealed class AnnotationCanvas : Canvas
             case PointShape point:
                 dc.DrawEllipse(brush, pen, new Point(point.Point.X, point.Point.Y), 4 / scale, 4 / scale);
                 break;
+            case RotatedRectangleShape box:
+                DrawPolyline(dc, box.Points, true, brush, pen);
+                if (annotation.IsSelected)
+                {
+                    var top = box.RotateHandle(0);
+                    var handle = box.RotateHandle(RotateHandlePixels / scale);
+                    dc.DrawLine(new Pen(new SolidColorBrush(strokeColor), 1 / scale), new Point(top.X, top.Y), new Point(handle.X, handle.Y));
+                }
+                break;
         }
 
         if (annotation.IsSelected || annotation.IsSuggestion || isHovered)
@@ -1601,7 +1638,7 @@ public sealed class AnnotationCanvas : Canvas
                 DrawPendingInsertedVertex(dc, annotation.Shape, pendingMidpointEdgeIndex, pendingMidpointVertex.Value, scale, strokeColor);
             }
 
-            foreach (var handle in GetHandles(annotation.Shape))
+            foreach (var handle in GetHandles(annotation.Shape, scale))
             {
                 var (sizePixels, fill, outline) = HandleVisual(handle.Kind);
                 var size = sizePixels / scale;
@@ -1618,6 +1655,7 @@ public sealed class AnnotationCanvas : Canvas
             HandleKind.RectangleSide => (8, Brushes.Cyan, Brushes.Black),
             HandleKind.CircleRadius => (9, Brushes.White, Brushes.Black),
             HandleKind.InsertMidpoint => (7, Brushes.Yellow, Brushes.Black),
+            HandleKind.Rotate => (10, Brushes.LightGreen, Brushes.Black),
             _ => (9, Brushes.White, Brushes.Black)
         };
     }
@@ -1685,13 +1723,20 @@ public sealed class AnnotationCanvas : Canvas
         Vertex,
         RectangleSide,
         CircleRadius,
-        InsertMidpoint
+        InsertMidpoint,
+        Rotate
     }
 
     private readonly record struct ShapeHandle(Point2D Point, int Index, HandleKind Kind);
 
-    private static IReadOnlyList<ShapeHandle> GetHandles(AnnotationShape shape)
+    private static IReadOnlyList<ShapeHandle> GetHandles(AnnotationShape shape, double zoom)
     {
+        if (shape is RotatedRectangleShape box)
+        {
+            return [.. box.Points.Select((p, i) => new ShapeHandle(p, i, HandleKind.Vertex)),
+                new ShapeHandle(box.RotateHandle(RotateHandlePixels / zoom), RotateHandleIndex, HandleKind.Rotate)];
+        }
+
         if (shape is PolygonShape polygon)
         {
             return GetVertexAndMidpointHandles(polygon.Vertices, close: true);

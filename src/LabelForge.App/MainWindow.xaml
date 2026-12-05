@@ -125,6 +125,7 @@
                 <MenuItem Header="{DynamicResource Tool.FreehandPolygon}" InputGestureText="B" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.FreehandPolygon}"/>
                 <MenuItem Header="{DynamicResource Tool.Polyline}" InputGestureText="L" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Polyline}"/>
                 <MenuItem Header="{DynamicResource Tool.Point}" InputGestureText="O" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Point}"/>
+                <MenuItem Header="{DynamicResource Tool.RotatedRectangle}" InputGestureText="T" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.RotatedRectangle}"/>
                 <MenuItem Header="AI modellek es SAM3 beallitasok..." Command="{Binding AutoLabelCommand}"/>
                 <MenuItem Header="AI cimke-megfeleltetes..." Command="{Binding LabelMappingCommand}"/>
                 <MenuItem Header="Javaslatok elfogadása mind" Command="{Binding AcceptAllSuggestionsCommand}"/>
@@ -182,6 +183,15 @@
                              GroupName="Tools"
                              ToolTip="{DynamicResource Tool.Rectangle}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Rectangle}}">
                     <Path Data="M1,3 H15 V13 H1 Z"
+                          Fill="Transparent"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                          StrokeThickness="1.5" Stretch="Uniform" Width="14" Height="14"/>
+                </RadioButton>
+
+                <RadioButton Style="{StaticResource ToolButtonStyle}"
+                             GroupName="Tools"
+                             ToolTip="{DynamicResource Tool.RotatedRectangle}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.RotatedRectangle}}">
+                    <Path Data="M5,1 L15,6 L11,15 L1,10 Z"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                           StrokeThickness="1.5" Stretch="Uniform" Width="14" Height="14"/>

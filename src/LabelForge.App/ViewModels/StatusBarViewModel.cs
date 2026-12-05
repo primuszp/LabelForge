@@ -27,6 +27,7 @@ public sealed partial class StatusBarViewModel : ObservableObject
             AnnotationTool.FreehandPolygon => ("✎", "Tool.FreehandPolygon"),
             AnnotationTool.Polyline => ("⌇", "Tool.Polyline"),
             AnnotationTool.Point => ("·", "Tool.Point"),
+            AnnotationTool.RotatedRectangle => ("◇", "Tool.RotatedRectangle"),
             _ => (string.Empty, string.Empty)
         };
         ToolText = $"{icon} {Localize(key, tool.ToString())}".Trim();

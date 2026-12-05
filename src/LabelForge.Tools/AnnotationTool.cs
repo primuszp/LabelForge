@@ -1,4 +1,4 @@
-namespace LabelForge.Tools;
+﻿namespace LabelForge.Tools;
 
 public enum AnnotationTool
 {
@@ -8,5 +8,6 @@ public enum AnnotationTool
     Polygon,
     FreehandPolygon,
     Polyline,
-    Point
+    Point,
+    RotatedRectangle
 }

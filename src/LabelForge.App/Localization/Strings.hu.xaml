@@ -25,6 +25,7 @@
     <sys:String x:Key="Format.ChoosePrompt">A mappában több címkeformátum is van. Melyikkel dolgozol?</sys:String>
     <sys:String x:Key="Action.Cancel">Mégse</sys:String>
     <sys:String x:Key="Workspace.Missing">A mappa nem található: {0}</sys:String>
+    <sys:String x:Key="Tool.RotatedRectangle">Forgatott doboz</sys:String>
     <sys:String x:Key="Export.YoloObb">YOLO OBB  (.txt – forgatott dobozok sarkai)</sys:String>
     <sys:String x:Key="Export.YoloCls">YOLO osztályozás (mappák képcímkénként)</sys:String>
     <sys:String x:Key="Status.Fallback">Tartalékfájl</sys:String>
