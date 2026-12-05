@@ -66,6 +66,7 @@ public sealed partial class MainViewModel : ObservableObject
     public event EventHandler? CloseRequested;
 
     public DatasetViewModel Dataset { get; } = new();
+    public WorkspaceStore Workspaces { get; } = new(WorkspaceStore.DefaultPath);
     public LabelClassesViewModel Labels { get; }
     public AnnotationInspectorViewModel Inspector { get; } = new();
     public ImageMetadataViewModel Metadata { get; } = new();
@@ -232,21 +233,66 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task OpenFolderAsync()
     {
         var folder = dialogs.OpenFolder("Select dataset folder");
-        if (folder is not null) await OpenDatasetFolderAsync(folder);
+        if (folder is not null) await OpenWorkspaceAsync(folder);
     }
 
-    private async Task OpenDatasetFolderAsync(string folderPath)
+    /// <summary>Opens a folder in the format it holds: remembered, detected, or picked by the user when several are found.</summary>
+    public async Task OpenWorkspaceAsync(string folderPath)
     {
-        if (!await LeaveCurrentSourceAsync()) return;
-        activeImportPlugin = storePluginRegistry.DetectForFolder(folderPath);
-        if (activeImportPlugin is null)
+        if (!Directory.Exists(folderPath))
         {
-            Dataset.LoadFolder(folderPath);
+            dialogs.ShowMessage(string.Format(Localize("Workspace.Missing", "Folder not found: {0}"), folderPath), kind: MessageKind.Warning);
             return;
         }
 
-        using var progress = dialogs.ShowProgress();
-        await Dataset.LoadFolderAsync(folderPath, activeImportPlugin, progress);
+        var format = await ResolveFormatAsync(folderPath);
+        if (format is null || !await LeaveCurrentSourceAsync()) return;
+
+        if (format.Id == "coco" && format.DatasetFile is { } cocoFile)
+        {
+            await OpenCocoAsync(cocoFile);
+        }
+        else
+        {
+            activeImportPlugin = format.Id == "labelme" ? null : storePluginRegistry.FindById(format.Id);
+            if (activeImportPlugin is YoloAnnotationStore yolo)
+                AddMissingLabels(yolo.GetClassNames(Path.Combine(folderPath, "_"))); // "_": class files are searched from the root up
+            if (activeImportPlugin is null)
+            {
+                Dataset.LoadFolder(folderPath);
+            }
+            else
+            {
+                using var progress = dialogs.ShowProgress();
+                await Dataset.LoadFolderAsync(folderPath, activeImportPlugin, progress);
+            }
+        }
+
+        Workspaces.Upsert(new WorkspaceEntry(folderPath, format.Id, format.DatasetFile, DateTime.UtcNow,
+            Dataset.Images.Count, Dataset.Images.Count(i => i.HasAnnotations)));
+    }
+
+    private async Task<DetectedFormat?> ResolveFormatAsync(string folderPath)
+    {
+        var detected = await Task.Run(() => FolderFormatDetector.Detect(folderPath, storePluginRegistry));
+        if (Workspaces.Find(folderPath) is { } known && detected.FirstOrDefault(f => f.Id == known.FormatId) is { } remembered)
+            return remembered;
+        return detected.Count switch
+        {
+            0 => new DetectedFormat("labelme", "LabelMe JSON"), // fresh folder: today's default, JSON next to each image
+            1 => detected[0],
+            _ => dialogs.ChooseFormat(detected)
+        };
+    }
+
+    /// <summary>Adds label classes the panel does not know yet (from a dataset or a loaded document).</summary>
+    private void AddMissingLabels(IEnumerable<string> names)
+    {
+        foreach (var name in names.Distinct())
+        {
+            if (!labelService.Classes.Any(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
+                labelService.Add(name);
+        }
     }
 
     [RelayCommand]
@@ -265,7 +311,12 @@ public sealed partial class MainViewModel : ObservableObject
         var path = dialogs.OpenFile("COCO dataset|*.json|Minden fájl|*.*", "COCO dataset megnyitása");
         // Flush first: reopening the same file must read the saved state.
         if (path is null || !await LeaveCurrentSourceAsync()) return;
+        await OpenCocoAsync(path);
+    }
 
+    /// <summary>Opens a COCO dataset file; the caller has already left the previous source.</summary>
+    private async Task OpenCocoAsync(string path)
+    {
         using var progress = dialogs.ShowProgress();
         try
         {
@@ -520,6 +571,7 @@ public sealed partial class MainViewModel : ObservableObject
         // Edits made on the outgoing image while this one was loading.
         if (!ReferenceEquals(Document, loaded)) QueueSaveIfDirty();
         loaded.Image = new ImageInfo(imagePath, bitmap.PixelWidth, bitmap.PixelHeight);
+        AddMissingLabels(loaded.Annotations.Select(a => a.Label));
         loaded.IsDirty = unsavedDocuments.ContainsKey(imagePath); // a failed save stays visibly unsaved
         Image = bitmap;
         Document = loaded;

@@ -21,4 +21,8 @@
     <sys:String x:Key="Status.AnnotationCount">annotations</sys:String>
     <sys:String x:Key="Status.SaveFailed">Save failed: {0}</sys:String><sys:String x:Key="Status.Retry">Retry</sys:String><sys:String x:Key="Dataset.Unsaved">Unsaved</sys:String>
     <sys:String x:Key="ClassPicker.Filter">Search class…</sys:String>
+    <sys:String x:Key="Format.ChooseTitle">Choose format</sys:String>
+    <sys:String x:Key="Format.ChoosePrompt">This folder holds several annotation formats. Which one do you work with?</sys:String>
+    <sys:String x:Key="Action.Cancel">Cancel</sys:String>
+    <sys:String x:Key="Workspace.Missing">Folder not found: {0}</sys:String>
 </ResourceDictionary>

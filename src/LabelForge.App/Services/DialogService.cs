@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using LabelForge.App.Dialogs;
 using LabelForge.Core;
 using LabelForge.Persistence;
@@ -50,6 +50,12 @@ public sealed class DialogService(Window owner) : IDialogService
         var dialog = new ImportProgressDialog(owner);
         dialog.Show();
         return new ProgressWindow(dialog);
+    }
+
+    public DetectedFormat? ChooseFormat(IReadOnlyList<DetectedFormat> formats)
+    {
+        var dialog = new ChooseFormatDialog(formats, owner);
+        return dialog.ShowDialog() == true ? dialog.SelectedFormat : null;
     }
 
     public (IAnnotationStorePlugin Plugin, string Folder)? ShowImport(IReadOnlyList<IAnnotationStorePlugin> plugins)

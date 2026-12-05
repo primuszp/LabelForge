@@ -21,4 +21,8 @@
     <sys:String x:Key="Status.AnnotationCount">annotáció</sys:String>
     <sys:String x:Key="Status.SaveFailed">A mentés nem sikerült: {0}</sys:String><sys:String x:Key="Status.Retry">Újrapróbálás</sys:String><sys:String x:Key="Dataset.Unsaved">Nem mentett</sys:String>
     <sys:String x:Key="ClassPicker.Filter">Osztály keresése…</sys:String>
+    <sys:String x:Key="Format.ChooseTitle">Formátum választása</sys:String>
+    <sys:String x:Key="Format.ChoosePrompt">A mappában több címkeformátum is van. Melyikkel dolgozol?</sys:String>
+    <sys:String x:Key="Action.Cancel">Mégse</sys:String>
+    <sys:String x:Key="Workspace.Missing">A mappa nem található: {0}</sys:String>
 </ResourceDictionary>

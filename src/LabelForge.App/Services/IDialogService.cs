@@ -1,4 +1,4 @@
-using LabelForge.Core;
+﻿using LabelForge.Core;
 using LabelForge.Persistence;
 
 namespace LabelForge.App.Services;
@@ -16,6 +16,8 @@ public interface IDialogService
     string? OpenFolder(string title);
     /// <summary>Shows a progress window; dispose the result to close it.</summary>
     IProgressWindow ShowProgress();
+    /// <summary>Picks one of several formats found in a folder; null = cancelled.</summary>
+    DetectedFormat? ChooseFormat(IReadOnlyList<DetectedFormat> formats);
     (IAnnotationStorePlugin Plugin, string Folder)? ShowImport(IReadOnlyList<IAnnotationStorePlugin> plugins);
     bool ShowAutoLabel(ImageDocument? current, IReadOnlyList<string> imagePaths, bool? preselect);
     void ShowExport(ImageDocument document, IReadOnlyList<string> labels);
