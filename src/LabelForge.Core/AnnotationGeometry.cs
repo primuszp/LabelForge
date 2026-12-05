@@ -1,4 +1,4 @@
-namespace LabelForge.Core;
+﻿namespace LabelForge.Core;
 
 public static class AnnotationGeometry
 {
@@ -15,6 +15,7 @@ public static class AnnotationGeometry
             PolygonShape polygon => IsPointInPolygon(polygon.Vertices, point) ||
                                     IsNearPolyline(polygon.Vertices, point, tolerance, true),
             LineShape line => IsNearPolyline(line.Vertices, point, tolerance, false),
+            RotatedRectangleShape box => IsPointInPolygon(box.Points, point) || IsNearPolyline(box.Points, point, tolerance, true),
             _ => false
         };
     }
@@ -33,6 +34,10 @@ public static class AnnotationGeometry
                 break;
             case PointShape point:
                 point.Point = new Point2D(point.Point.X + deltaX, point.Point.Y + deltaY);
+                break;
+            case RotatedRectangleShape box:
+                box.CenterX += deltaX;
+                box.CenterY += deltaY;
                 break;
             case PolygonShape polygon:
                 for (var i = 0; i < polygon.Vertices.Count; i++)

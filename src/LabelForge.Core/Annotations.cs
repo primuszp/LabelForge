@@ -10,7 +10,8 @@ public enum AnnotationShapeKind
     Ellipse,
     Polygon,
     Point,
-    Line
+    Line,
+    RotatedRectangle
 }
 
 public enum AnnotationWorkflowStatus { Pending, AiGenerated, Reviewed, Approved, Rejected }
@@ -109,6 +110,83 @@ public sealed class EllipseShape : AnnotationShape
         }
 
         return points;
+    }
+}
+
+/// <summary>
+/// Oriented box: centre, size and angle in degrees, clockwise on screen (image y points down), normalised to (−180, 180].
+/// Corners run clockwise from the top-left of the unrotated box.
+/// </summary>
+public sealed class RotatedRectangleShape : AnnotationShape
+{
+    private const double MinSize = 1;
+
+    public double CenterX { get; set; }
+    public double CenterY { get; set; }
+    public double Width { get; set; }
+    public double Height { get; set; }
+    public double Angle { get; set; }
+
+    public override AnnotationShapeKind Kind => AnnotationShapeKind.RotatedRectangle;
+
+    public override IReadOnlyList<Point2D> Points =>
+    [
+        ToWorld(-Width / 2, -Height / 2),
+        ToWorld(Width / 2, -Height / 2),
+        ToWorld(Width / 2, Height / 2),
+        ToWorld(-Width / 2, Height / 2)
+    ];
+
+    /// <summary>Angle from the 0→1 edge, width from its length, height from the 1→2 edge.</summary>
+    public static RotatedRectangleShape FromCorners(IReadOnlyList<Point2D> corners)
+    {
+        if (corners.Count < 4) throw new ArgumentException("A rotated box needs four corners.", nameof(corners));
+        return new RotatedRectangleShape
+        {
+            CenterX = corners.Take(4).Average(p => p.X),
+            CenterY = corners.Take(4).Average(p => p.Y),
+            Width = AnnotationGeometry.Distance(corners[0], corners[1]),
+            Height = AnnotationGeometry.Distance(corners[1], corners[2]),
+            Angle = Normalize(Math.Atan2(corners[1].Y - corners[0].Y, corners[1].X - corners[0].X) * 180 / Math.PI)
+        };
+    }
+
+    /// <summary>Drags corner <paramref name="corner"/> to <paramref name="point"/>; the opposite corner and the angle stay.</summary>
+    public void ResizeFromCorner(int corner, Point2D point)
+    {
+        var opposite = ToLocal(Points[(corner + 2) % 4]);
+        var dragged = ToLocal(point);
+        var center = ToWorld((opposite.X + dragged.X) / 2, (opposite.Y + dragged.Y) / 2);
+        Width = Math.Max(MinSize, Math.Abs(dragged.X - opposite.X)); // dragging past the opposite corner flips, never negative
+        Height = Math.Max(MinSize, Math.Abs(dragged.Y - opposite.Y));
+        (CenterX, CenterY) = (center.X, center.Y);
+    }
+
+    /// <summary>Turns the box so its top edge faces <paramref name="point"/> (the rotate handle sits above the top edge).</summary>
+    public void RotateTowards(Point2D point) =>
+        Angle = Normalize(Math.Atan2(point.Y - CenterY, point.X - CenterX) * 180 / Math.PI + 90);
+
+    public Point2D RotateHandle(double distance) => ToWorld(0, -Height / 2 - distance);
+
+    private Point2D ToWorld(double x, double y)
+    {
+        var (sin, cos) = Math.SinCos(Angle * Math.PI / 180);
+        return new Point2D(CenterX + x * cos - y * sin, CenterY + x * sin + y * cos);
+    }
+
+    private Point2D ToLocal(Point2D point)
+    {
+        var (sin, cos) = Math.SinCos(Angle * Math.PI / 180);
+        var (dx, dy) = (point.X - CenterX, point.Y - CenterY);
+        return new Point2D(dx * cos + dy * sin, -dx * sin + dy * cos);
+    }
+
+    private static double Normalize(double degrees)
+    {
+        degrees %= 360;
+        if (degrees <= -180) degrees += 360;
+        else if (degrees > 180) degrees -= 360;
+        return degrees;
     }
 }
 
