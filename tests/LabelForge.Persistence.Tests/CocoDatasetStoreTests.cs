@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using LabelForge.Core;
 using LabelForge.Persistence;
 
@@ -84,4 +84,41 @@ public sealed class CocoDatasetStoreTests : IDisposable
     }
 
     public void Dispose() => Directory.Delete(directory, true);
+
+    [Fact]
+    public async Task Tags_RoundTripAsImageAttribute()
+    {
+        File.WriteAllText(Path.Combine(directory, "one.jpg"), string.Empty);
+        var path = Path.Combine(directory, "dataset.json");
+        await File.WriteAllTextAsync(path, """{"images":[{"id":1,"file_name":"one.jpg","width":4,"height":4}],"categories":[],"annotations":[]}""");
+        var image = Path.Combine(directory, "one.jpg");
+
+        var store = new CocoDatasetStore();
+        await store.OpenAsync(path);
+        var document = (await store.LoadAsync(image))!;
+        document.Tags.Add("night");
+        document.Tags.Add("rain");
+        await store.SaveAsync(document);
+        await store.FlushAsync();
+        store.Dispose();
+
+        var reopened = new CocoDatasetStore();
+        await reopened.OpenAsync(path);
+        Assert.Equal(["night", "rain"], (await reopened.LoadAsync(image))!.Tags);
+        reopened.Dispose();
+    }
+
+    [Fact]
+    public async Task Tags_NeverSet_DoesNotAddKey()
+    {
+        File.WriteAllText(Path.Combine(directory, "one.jpg"), string.Empty);
+        var path = Path.Combine(directory, "dataset.json");
+        await File.WriteAllTextAsync(path, """{"images":[{"id":1,"file_name":"one.jpg","width":4,"height":4}],"categories":[],"annotations":[]}""");
+        var store = new CocoDatasetStore();
+        await store.OpenAsync(path);
+        await store.SaveAsync((await store.LoadAsync(Path.Combine(directory, "one.jpg")))!);
+        await store.FlushAsync();
+        store.Dispose();
+        Assert.DoesNotContain("image_tags", await File.ReadAllTextAsync(path));
+    }
 }

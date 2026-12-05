@@ -223,6 +223,16 @@ public sealed class ImageDocument
     public ImageInfo? Image { get; set; }
     public ObservableCollection<Annotation> Annotations { get; } = [];
 
+    /// <summary>Image-level classes (whole-image classification), unique ignoring case, in the order they were added.</summary>
+    public ObservableCollection<string> Tags { get; } = [];
+
+    public void ToggleTag(string tag)
+    {
+        var existing = Tags.FirstOrDefault(t => string.Equals(t, tag, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null) Tags.Remove(existing);
+        else Tags.Add(tag);
+    }
+
     /// <summary>Key-value image-level attributes (e.g. season=winter, quality=good).</summary>
     public Dictionary<string, string> Attributes { get; } = new();
 

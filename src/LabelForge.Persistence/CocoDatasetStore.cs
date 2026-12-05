@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using LabelForge.Core;
 
@@ -99,6 +99,9 @@ public sealed class CocoDatasetStore : IAnnotationStorePlugin, IDisposable
         var imageAttributes = ReadObject(image.ExtensionData, "attributes");
         document.WorkflowStatus = ParseEnum(imageAttributes, "annotation_status", AnnotationWorkflowStatus.Pending);
         document.Split = ParseEnum(imageAttributes, "split", DatasetSplit.Unassigned);
+        foreach (var tag in (ReadString(imageAttributes, "image_tags") ?? string.Empty)
+                     .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            document.Tags.Add(tag);
         document.QualityStatus = ReadBool(imageAttributes, "is_not_readable") ? ImageQualityStatus.Unreadable
             : ReadBool(imageAttributes, "is_empty") ? ImageQualityStatus.Empty : ImageQualityStatus.Usable;
 
@@ -137,16 +140,19 @@ public sealed class CocoDatasetStore : IAnnotationStorePlugin, IDisposable
 
         image.DateCaptured = document.CaptureDate?.ToString("O");
         image.ExtensionData ??= [];
-        image.ExtensionData["attributes"] = MergeAttributes(
-            ReadObject(image.ExtensionData, "attributes"),
-            new Dictionary<string, string>
+        var oldImageAttributes = ReadObject(image.ExtensionData, "attributes");
+        var imageValues = new Dictionary<string, string>
             {
                 ["annotation_status"] = document.WorkflowStatus.ToString(),
                 ["split"] = document.Split.ToString(),
                 ["quality_status"] = document.QualityStatus.ToString(),
                 ["reviewer"] = document.Reviewer ?? string.Empty,
                 ["reviewed_at"] = document.ReviewedAt?.ToString("O") ?? string.Empty
-            });
+            };
+        // Only touch image_tags when tags exist or once did, so untagged datasets are not rewritten.
+        if (document.Tags.Count > 0 || ReadString(oldImageAttributes, "image_tags") is not null)
+            imageValues["image_tags"] = string.Join(';', document.Tags);
+        image.ExtensionData["attributes"] = MergeAttributes(oldImageAttributes, imageValues);
 
         var oldById = root.Annotations.Where(a => a.ImageId == image.Id).ToDictionary(a => a.Id);
         if (Index is not null)

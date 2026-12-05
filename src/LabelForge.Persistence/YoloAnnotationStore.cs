@@ -29,7 +29,7 @@ public sealed partial class YoloAnnotationStore : IAnnotationStorePlugin
     public bool HasAnnotations(string imagePath) => FindLabelPath(imagePath) is not null;
 
     public bool CanStore(ImageDocument document) =>
-        document.Annotations.All(a => a.Shape is RectangleShape or PolygonShape { Vertices.Count: >= 3 });
+        document.Tags.Count == 0 && document.Annotations.All(a => a.Shape is RectangleShape or PolygonShape { Vertices.Count: >= 3 });
 
     /// <summary>The existing label file of an image, or null.</summary>
     public string? FindLabelPath(string imagePath)

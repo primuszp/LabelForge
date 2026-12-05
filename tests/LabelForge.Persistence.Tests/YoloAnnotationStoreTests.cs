@@ -207,4 +207,13 @@ public sealed class YoloAnnotationStoreTests : IDisposable
         File.WriteAllText(label, "");
         Assert.Equal(label, store.FindLabelPath(image));
     }
+
+    [Fact]
+    public void CanStore_DocumentWithTags_IsFalse()
+    {
+        var document = new ImageDocument();
+        Assert.True(store.CanStore(document));
+        document.Tags.Add("night");
+        Assert.False(store.CanStore(document));
+    }
 }

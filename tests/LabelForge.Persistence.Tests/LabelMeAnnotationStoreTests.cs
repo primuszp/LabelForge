@@ -1,4 +1,4 @@
-using LabelForge.Core;
+﻿using LabelForge.Core;
 using LabelForge.Persistence;
 
 namespace LabelForge.Persistence.Tests;
@@ -47,5 +47,36 @@ public sealed class LabelMeAnnotationStoreTests
         {
             File.Delete(path);
         }
+    }
+
+    [Fact]
+    public async Task Tags_RoundTripAsTrueFlags()
+    {
+        var document = new ImageDocument { Image = new ImageInfo("sample.jpg", 10, 10) };
+        document.Tags.Add("night");
+        document.Tags.Add("rain");
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
+        try
+        {
+            await new LabelMeAnnotationStore().SaveAsync(document, path);
+            using var json = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(path));
+            var flags = json.RootElement.GetProperty("flags");
+            Assert.True(flags.GetProperty("night").GetBoolean());
+            Assert.True(flags.GetProperty("rain").GetBoolean());
+            Assert.Equal(["night", "rain"], (await new LabelMeAnnotationStore().LoadAsync(path)).Tags);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task Flags_FalseOrNonBool_AreNotTags()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(path, """{"version":"5.0","flags":{"a":true,"b":false,"c":"x"},"shapes":[],"imagePath":"s.jpg","imageWidth":1,"imageHeight":1}""");
+        try
+        {
+            Assert.Equal(["a"], (await new LabelMeAnnotationStore().LoadAsync(path)).Tags);
+        }
+        finally { File.Delete(path); }
     }
 }

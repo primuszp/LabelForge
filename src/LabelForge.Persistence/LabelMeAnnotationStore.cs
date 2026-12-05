@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using LabelForge.Core;
 
@@ -52,6 +52,9 @@ public sealed class LabelMeAnnotationStore
                 document.Attributes[key] = value;
         }
 
+        foreach (var (key, value) in dto.Flags ?? [])
+            if (value is JsonElement { ValueKind: JsonValueKind.True }) document.Tags.Add(key);
+
         foreach (var shape in dto.Shapes ?? [])
         {
             document.Annotations.Add(FromDto(shape));
@@ -66,7 +69,7 @@ public sealed class LabelMeAnnotationStore
         return new LabelMeDocumentDto
         {
             Version = "LabelForge",
-            Flags = new Dictionary<string, object>(),
+            Flags = document.Tags.ToDictionary(tag => tag, object (_) => true), // LabelMe flags: image-level classes
             ImagePath = Path.GetFileName(image.FilePath),
             ImageWidth = image.Width,
             ImageHeight = image.Height,

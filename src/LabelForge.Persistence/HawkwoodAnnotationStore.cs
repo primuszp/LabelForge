@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using LabelForge.Core;
 using StbImageSharp;
 using StbImageWriteSharp;
@@ -127,6 +127,9 @@ public sealed class HawkwoodAnnotationStore : IAnnotationStorePlugin
     }
 
     bool IAnnotationStorePlugin.HasAnnotations(string imagePath) => HasSidecars(imagePath);
+
+    /// <summary>Every shape goes to the sidecars or the extra JSON; image-level tags have no place.</summary>
+    public bool CanStore(ImageDocument document) => document.Tags.Count == 0;
 
     public async Task<ImageDocument?> LoadAsync(string imagePath, CancellationToken cancellationToken = default)
     {
