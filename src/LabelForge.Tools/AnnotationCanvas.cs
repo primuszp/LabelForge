@@ -174,6 +174,23 @@ public sealed class AnnotationCanvas : Canvas
         set => SetValue(DraftPointSpacingProperty, value);
     }
 
+    public bool HasSelection => Document?.Annotations.Any(a => a.IsSelected) == true;
+
+    /// <summary>Gives every selected annotation a new class; undoable.</summary>
+    public void RelabelSelected(string label, string colorHex)
+    {
+        var selected = Document?.Annotations.Where(a => a.IsSelected).ToList() ?? [];
+        if (selected.Count == 0) return;
+        SaveUndoState();
+        foreach (var annotation in selected)
+        {
+            annotation.Label = label;
+            annotation.Color = colorHex;
+        }
+        Document!.IsDirty = true;
+        InvalidateVisual();
+    }
+
     public void DeleteSelected()
     {
         if (Document is null)

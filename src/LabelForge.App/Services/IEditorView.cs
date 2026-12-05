@@ -1,4 +1,4 @@
-using LabelForge.Core;
+﻿using LabelForge.Core;
 
 namespace LabelForge.App.Services;
 
@@ -13,4 +13,6 @@ public interface IEditorView
     void PasteAnnotations(IEnumerable<Annotation> annotations);
     void FitImageToWindow();
     void ResetZoom();
+    bool HasSelection { get; }
+    void RelabelSelected(string label, string colorHex);
 }

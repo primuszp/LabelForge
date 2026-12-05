@@ -33,8 +33,15 @@ public partial class MainWindow : Window, IEditorView
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        // Single-letter shortcuts must not steal typing from text boxes.
-        if (Keyboard.Modifiers != ModifierKeys.None || e.OriginalSource is TextBoxBase) return;
+        // Single-key shortcuts must not steal typing from text boxes, so they live here and not in Window.InputBindings.
+        if (e.OriginalSource is TextBoxBase) return;
+        if (Keyboard.Modifiers == ModifierKeys.Shift && e.Key == Key.D)
+        {
+            viewModel.Dataset.NextUnlabeledCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+        if (Keyboard.Modifiers != ModifierKeys.None) return;
         if (viewModel.HandleShortcut(e.Key)) e.Handled = true;
     }
 
@@ -65,6 +72,8 @@ public partial class MainWindow : Window, IEditorView
     public void DeleteAll() => AnnotationCanvas.DeleteAll();
     public void PasteAnnotations(IEnumerable<Annotation> annotations) => AnnotationCanvas.PasteAnnotations(annotations);
     public void ResetZoom() => Viewport.ResetView();
+    public bool HasSelection => AnnotationCanvas.HasSelection;
+    public void RelabelSelected(string label, string colorHex) => AnnotationCanvas.RelabelSelected(label, colorHex);
 
     public void FitImageToWindow() =>
         // Wait for layout: a freshly bound image has no size yet.

@@ -34,7 +34,6 @@
         <KeyBinding Key="Delete" Command="{Binding DeleteSelectedCommand}"/>
         <KeyBinding Key="O" Modifiers="Control+Shift" Command="{Binding OpenFolderCommand}"/>
         <KeyBinding Key="P" Modifiers="Control+Shift" Command="{Binding SaveProjectCommand}"/>
-        <KeyBinding Key="D0" Command="{Binding ResetZoomCommand}"/>
         <KeyBinding Key="D1" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Pending}"/>
         <KeyBinding Key="D2" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Reviewed}"/>
         <KeyBinding Key="D3" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Approved}"/>

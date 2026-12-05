@@ -74,6 +74,7 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
         selectedStatusFilter = StatusFilters[0];
         PreviousCommand = new RelayCommand(NavigatePrev, () => HasPrevious);
         NextCommand = new RelayCommand(NavigateNext, () => HasNext);
+        NextUnlabeledCommand = new RelayCommand(NavigateNextUnlabeled);
         LoadMoreCommand = new AsyncRelayCommand(LoadMoreAsync, () => CanLoadMore && !IsLoading);
         Images.CollectionChanged += (_, _) =>
         {
@@ -85,6 +86,7 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
 
     public IRelayCommand PreviousCommand { get; }
     public IRelayCommand NextCommand { get; }
+    public IRelayCommand NextUnlabeledCommand { get; }
     public IAsyncRelayCommand LoadMoreCommand { get; }
     public IReadOnlyList<StatusFilterOption> StatusFilters { get; }
     public bool IsEmpty => Images.Count == 0;
@@ -238,6 +240,17 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
             if (currentIndex - distance >= 0) result.Add(Images[currentIndex - distance].FilePath);
         }
         return result;
+    }
+
+    /// <summary>Jumps to the first loaded image after the current one that has no annotations; stays put if none.</summary>
+    public void NavigateNextUnlabeled()
+    {
+        for (var i = currentIndex + 1; i < Images.Count; i++)
+        {
+            if (Images[i].HasAnnotations) continue;
+            NavigateTo(i);
+            return;
+        }
     }
 
     public void RefreshAnnotationState(string imagePath)

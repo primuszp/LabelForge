@@ -599,6 +599,9 @@ public sealed partial class MainViewModel : ObservableObject
         {
             case System.Windows.Input.Key.A: Dataset.PreviousCommand.Execute(null); return true;
             case System.Windows.Input.Key.D: Dataset.NextCommand.Execute(null); return true;
+            // Arrows move a selection (the canvas handles that); without one they page through images.
+            case System.Windows.Input.Key.Left when Editor?.HasSelection != true: Dataset.PreviousCommand.Execute(null); return true;
+            case System.Windows.Input.Key.Right when Editor?.HasSelection != true: Dataset.NextCommand.Execute(null); return true;
             case System.Windows.Input.Key.V: ActiveTool = AnnotationTool.Select; return true;
             case System.Windows.Input.Key.R: ActiveTool = AnnotationTool.Rectangle; return true;
             case System.Windows.Input.Key.E: ActiveTool = AnnotationTool.Circle; return true;
@@ -607,10 +610,18 @@ public sealed partial class MainViewModel : ObservableObject
             case System.Windows.Input.Key.L: ActiveTool = AnnotationTool.Polyline; return true;
             case System.Windows.Input.Key.O: ActiveTool = AnnotationTool.Point; return true;
             case System.Windows.Input.Key.F: Editor?.FitImageToWindow(); return true;
+            case System.Windows.Input.Key.D0: Editor?.ResetZoom(); return true;
             case System.Windows.Input.Key.H: ToggleSelectedVisibility(); return true;
             case >= System.Windows.Input.Key.D1 and <= System.Windows.Input.Key.D9:
                 var hotKey = key - System.Windows.Input.Key.D0;
                 if (!Labels.HasHotKey(hotKey)) return false;
+                if (Editor?.HasSelection == true && Labels.Classes.FirstOrDefault(c => c.HotKey == hotKey) is { } cls)
+                {
+                    Editor.RelabelSelected(cls.Name, cls.ColorHex);
+                    Labels.RefreshCounts(Document.Annotations);
+                    UpdateTitle();
+                    return true;
+                }
                 Labels.SelectByHotKey(hotKey);
                 return true;
             default: return false;

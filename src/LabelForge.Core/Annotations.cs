@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -135,6 +135,7 @@ public sealed class Annotation : INotifyPropertyChanged
     private bool isVisible = true;
     private bool isSelected;
     private string color = "#22c55e";
+    private string label = "object";
     private bool occluded;
     private bool truncated;
     private bool crowd;
@@ -143,7 +144,11 @@ public sealed class Annotation : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public Guid Id { get; init; } = Guid.NewGuid();
-    public string Label { get; set; } = "object";
+    public string Label
+    {
+        get => label;
+        set { label = value; OnPropertyChanged(); }
+    }
 
     public string Color
     {
