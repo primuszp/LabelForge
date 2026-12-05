@@ -7,6 +7,7 @@
     <Project Path="src/LabelForge.Tools/LabelForge.Tools.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/LabelForge.App.Tests/LabelForge.App.Tests.csproj" />
     <Project Path="tests/LabelForge.Core.Tests/LabelForge.Core.Tests.csproj" />
     <Project Path="tests/LabelForge.Persistence.Tests/LabelForge.Persistence.Tests.csproj" />
   </Folder>
