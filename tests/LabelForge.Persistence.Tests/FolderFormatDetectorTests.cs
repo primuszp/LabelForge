@@ -1,4 +1,4 @@
-using LabelForge.Persistence;
+﻿using LabelForge.Persistence;
 
 namespace LabelForge.Persistence.Tests;
 
@@ -70,5 +70,14 @@ public sealed class FolderFormatDetectorTests : IDisposable
         Write("a.json", """{"shapes":[]}""");
         Write("classes.txt", "car");
         Assert.Equal(["yolo", "labelme"], Ids());
+    }
+
+    [Fact]
+    public void Detect_YoloWithFallbackFiles_IsOnlyYolo()
+    {
+        Write("images/a.jpg");
+        Write("labels/a.txt", "0 0.5 0.5 0.1 0.1");
+        Write("images/a.labelforge.json", """{"shapes":[]}""");
+        Assert.Equal(["yolo"], Ids());
     }
 }

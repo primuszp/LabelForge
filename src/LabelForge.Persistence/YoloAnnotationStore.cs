@@ -8,7 +8,7 @@ namespace LabelForge.Persistence;
 /// YOLO detect/seg labels read and saved in place: one .txt per image (images/… ↔ labels/…, or next to the image).
 /// Class indices are stable: the class list (classes.txt or data.yaml names) only ever grows at the end.
 /// </summary>
-// shortcut: ellipses, points and polylines are saved as their bounding box (lossy); phase 3's LabelMe fallback replaces this.
+// Other shapes are written as their bounding box; CanStore says so and the app keeps the full document in a FallbackSidecar.
 public sealed partial class YoloAnnotationStore : IAnnotationStorePlugin
 {
     private static readonly string[] ClassFileNames = ["classes.txt", "data.yaml", "dataset.yaml"];
@@ -27,6 +27,9 @@ public sealed partial class YoloAnnotationStore : IAnnotationStorePlugin
         || ClassFileNames.Any(name => File.Exists(Path.Combine(folderPath, name)));
 
     public bool HasAnnotations(string imagePath) => FindLabelPath(imagePath) is not null;
+
+    public bool CanStore(ImageDocument document) =>
+        document.Annotations.All(a => a.Shape is RectangleShape or PolygonShape { Vertices.Count: >= 3 });
 
     /// <summary>The existing label file of an image, or null.</summary>
     public string? FindLabelPath(string imagePath)
