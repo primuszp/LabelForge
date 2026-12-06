@@ -10,5 +10,7 @@ public enum AnnotationTool
     Polyline,
     Point,
     RotatedRectangle,
-    Keypoints
+    Keypoints,
+    Brush,
+    Eraser
 }

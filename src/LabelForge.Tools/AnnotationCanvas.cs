@@ -20,6 +20,11 @@ public sealed class AnnotationCanvas : Canvas
     private bool isPolylineDrawing;
     private bool isPolygonDrawing;
     private bool isKeypointDrawing;
+    private List<Point2D>? brushStroke;
+    private Point2D? brushCursor;
+
+    /// <summary>Brush and eraser radius in image pixels; Shift+wheel changes it.</summary>
+    public double BrushRadius { get; set; } = 10;
     private int keypointCursor;
     private Annotation? hoveredAnnotation;
     private Annotation? handleAnnotation;
@@ -40,6 +45,8 @@ public sealed class AnnotationCanvas : Canvas
         MouseMove += OnMouseMove;
         MouseUp += OnMouseUp;
         KeyDown += OnKeyDown;
+        MouseWheel += OnMouseWheel;
+        MouseLeave += (_, _) => { brushCursor = null; InvalidateVisual(); };
         CreateContextMenu();
         Loaded += OnLoaded;
     }
@@ -134,6 +141,8 @@ public sealed class AnnotationCanvas : Canvas
             canvas.InvalidateVisual();
         }
 
+        canvas.brushStroke = null;
+        canvas.brushCursor = null;
         canvas.ActiveToolChanged?.Invoke(d, (AnnotationTool)e.NewValue);
     }
 
@@ -338,6 +347,23 @@ public sealed class AnnotationCanvas : Canvas
                 annotation == hoveredAnnotation);
         }
 
+        if (ActiveTool is AnnotationTool.Brush or AnnotationTool.Eraser)
+        {
+            var zoom = Math.Max(ViewportZoom, 0.001);
+            if (brushStroke is { Count: > 0 } stroke)
+            {
+                var color = ActiveTool == AnnotationTool.Eraser ? Colors.White : ParseColor(string.IsNullOrWhiteSpace(CurrentColor) ? "#22c55e" : CurrentColor);
+                var trail = new SolidColorBrush(Color.FromArgb(96, color.R, color.G, color.B));
+                var trailPen = new Pen(trail, 2 * BrushRadius) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+                if (stroke.Count == 1)
+                    dc.DrawEllipse(trail, null, new Point(stroke[0].X, stroke[0].Y), BrushRadius, BrushRadius);
+                else
+                    DrawPolyline(dc, stroke, false, null, trailPen);
+            }
+            if (brushCursor is { } cursor)
+                dc.DrawEllipse(null, new Pen(Brushes.White, 1.25 / zoom), new Point(cursor.X, cursor.Y), BrushRadius, BrushRadius);
+        }
+
         if (selectionBox is Rect box)
         {
             var scale = Math.Max(ViewportZoom, 0.001);
@@ -475,6 +501,19 @@ public sealed class AnnotationCanvas : Canvas
         // In any drawing tool: if user clicks on a handle of a selected annotation → hijack to select+move
         // Skip this when actively drawing (isPolylineDrawing) because the preview vertex sits exactly
         // under the cursor and would always be detected as a handle hit, cancelling the in-progress draw.
+        if (ActiveTool is AnnotationTool.Brush or AnnotationTool.Eraser)
+        {
+            if (ActiveTool == AnnotationTool.Eraser && BrushTarget() is null)
+            {
+                InteractionHintChanged?.Invoke(this, Text("Tool.EraserNeedsPolygon", "Select a polygon to erase from."));
+                return;
+            }
+            brushStroke = [point];
+            CaptureMouse();
+            InvalidateVisual();
+            return;
+        }
+
         if (!isPolylineDrawing && !isPolygonDrawing && !isKeypointDrawing)
         {
             var handleHit = HitTestHandle(point);
@@ -619,6 +658,16 @@ public sealed class AnnotationCanvas : Canvas
 
         var point = ClampToImage(ToPoint2D(e.GetPosition(this)));
 
+        if (ActiveTool is AnnotationTool.Brush or AnnotationTool.Eraser)
+        {
+            brushCursor = point;
+            if (brushStroke is not null && e.LeftButton == MouseButtonState.Pressed
+                && AnnotationGeometry.Distance(brushStroke[^1], point) >= 1)
+                brushStroke.Add(point);
+            InvalidateVisual();
+            return;
+        }
+
         if (ActiveTool == AnnotationTool.Polygon && isPolygonDrawing && activeAnnotation?.Shape is PolygonShape clickPolygon)
         {
             clickPolygon.Vertices[^1] = ClampToImage(point);
@@ -748,6 +797,15 @@ public sealed class AnnotationCanvas : Canvas
 
     private void OnMouseUp(object sender, MouseButtonEventArgs e)
     {
+        if (brushStroke is not null)
+        {
+            var stroke = brushStroke;
+            brushStroke = null;
+            ReleaseMouseCapture();
+            ApplyBrushStroke(stroke);
+            return;
+        }
+
         if (ActiveTool is AnnotationTool.Rectangle or AnnotationTool.Circle or AnnotationTool.FreehandPolygon or AnnotationTool.RotatedRectangle
             && activeAnnotation is not null)
         {
@@ -897,6 +955,9 @@ public sealed class AnnotationCanvas : Canvas
                 return true;
             case Key.K:
                 ActiveTool = AnnotationTool.Keypoints;
+                return true;
+            case Key.M:
+                ActiveTool = AnnotationTool.Brush;
                 return true;
             default:
                 return false;
@@ -1314,6 +1375,76 @@ public sealed class AnnotationCanvas : Canvas
         ReleaseMouseCapture();
         InvalidateVisual();
         CompleteDrawing(created);
+    }
+
+    /// <summary>The one selected annotation, if it is a polygon: what a brush stroke adds to or the eraser cuts from.</summary>
+    private Annotation? BrushTarget() =>
+        Document?.Annotations.Where(a => a.IsSelected).Take(2).ToList() is [{ Shape: PolygonShape } single] ? single : null;
+
+    private void ApplyBrushStroke(List<Point2D> stroke)
+    {
+        if (Document is null) return;
+        var target = BrushTarget();
+        var targetPolygon = target?.Shape as PolygonShape;
+        if (ActiveTool == AnnotationTool.Eraser)
+        {
+            if (target is null || targetPolygon is null) return;
+            var pieces = PolygonBrush.Erase(targetPolygon, stroke, BrushRadius);
+            SaveUndoState();
+            if (pieces.Count == 0)
+            {
+                Document.Annotations.Remove(target);
+            }
+            else
+            {
+                ReplaceVertices(targetPolygon, pieces[0]);
+                foreach (var piece in pieces.Skip(1))
+                {
+                    var copy = CloneAnnotation(target, newIdentity: true);
+                    copy.Shape = piece;
+                    copy.IsSelected = false;
+                    Document.Annotations.Add(copy);
+                }
+            }
+            Document.IsDirty = true;
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
+            InvalidateVisual();
+            return;
+        }
+
+        var grown = targetPolygon is null ? null : PolygonBrush.Paint(targetPolygon, stroke, BrushRadius);
+        SaveUndoState();
+        if (grown is [var single])
+        {
+            ReplaceVertices(targetPolygon!, single);
+            Document.IsDirty = true;
+            InvalidateVisual();
+            return;
+        }
+
+        // No polygon selected, or the stroke does not touch it: the stroke becomes a new polygon, kept selected so
+        // the next stroke grows it.
+        Annotation? created = null;
+        foreach (var piece in PolygonBrush.Paint(null, stroke, BrushRadius))
+            created = AddAnnotation(piece);
+        if (created is null) return;
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
+        AnnotationCreated?.Invoke(this, created);
+    }
+
+    private static void ReplaceVertices(PolygonShape target, PolygonShape source)
+    {
+        target.Vertices.Clear();
+        foreach (var vertex in source.Vertices) target.Vertices.Add(vertex);
+    }
+
+    private void OnMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (ActiveTool is not (AnnotationTool.Brush or AnnotationTool.Eraser) || !Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) return;
+        BrushRadius = Math.Clamp(BrushRadius * (e.Delta > 0 ? 1.15 : 1 / 1.15), 1, 500);
+        InteractionHintChanged?.Invoke(this, string.Format(Text("Tool.BrushHint", "Brush {0:0} px – Shift+wheel: size"), BrushRadius));
+        InvalidateVisual();
+        e.Handled = true;
     }
 
     private void PlaceKeypoint(Point2D point, KeypointVisibility visibility)

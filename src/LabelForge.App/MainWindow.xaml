@@ -127,6 +127,8 @@
                 <MenuItem Header="{DynamicResource Tool.Point}" InputGestureText="O" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Point}"/>
                 <MenuItem Header="{DynamicResource Tool.RotatedRectangle}" InputGestureText="T" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.RotatedRectangle}"/>
                 <MenuItem Header="{DynamicResource Tool.Keypoints}" InputGestureText="K" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Keypoints}"/>
+                <MenuItem Header="{DynamicResource Tool.Brush}" InputGestureText="M" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Brush}"/>
+                <MenuItem Header="{DynamicResource Tool.Eraser}" InputGestureText="Shift+M" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Eraser}"/>
                 <MenuItem Header="AI modellek es SAM3 beallitasok..." Command="{Binding AutoLabelCommand}"/>
                 <MenuItem Header="AI cimke-megfeleltetes..." Command="{Binding LabelMappingCommand}"/>
                 <MenuItem Header="Javaslatok elfogadása mind" Command="{Binding AcceptAllSuggestionsCommand}"/>
@@ -202,6 +204,24 @@
                              GroupName="Tools"
                              ToolTip="{DynamicResource Tool.Keypoints}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Keypoints}}">
                     <Path Data="M8,2 L8,8 M8,8 L3,14 M8,8 L13,14 M3,6 L13,6 M7,1 A1,1 0 1 1 9,1 A1,1 0 1 1 7,1"
+                          Fill="Transparent"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                          StrokeThickness="1.5" Stretch="Uniform" Width="14" Height="14"/>
+                </RadioButton>
+
+                <RadioButton Style="{StaticResource ToolButtonStyle}"
+                             GroupName="Tools"
+                             ToolTip="{DynamicResource Tool.Brush}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Brush}}">
+                    <Path Data="M14,1 L6,9 M6,9 C3,9 2,11 2,15 C6,15 8,13 7,10"
+                          Fill="Transparent"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                          StrokeThickness="1.5" Stretch="Uniform" Width="14" Height="14"/>
+                </RadioButton>
+
+                <RadioButton Style="{StaticResource ToolButtonStyle}"
+                             GroupName="Tools"
+                             ToolTip="{DynamicResource Tool.Eraser}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Eraser}}">
+                    <Path Data="M9,2 L15,8 L8,15 L4,15 L1,12 Z M5,6 L11,12 M4,15 L15,15"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                           StrokeThickness="1.5" Stretch="Uniform" Width="14" Height="14"/>

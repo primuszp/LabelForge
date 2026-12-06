@@ -25,6 +25,10 @@
     <sys:String x:Key="Format.ChoosePrompt">A mappában több címkeformátum is van. Melyikkel dolgozol?</sys:String>
     <sys:String x:Key="Action.Cancel">Mégse</sys:String>
     <sys:String x:Key="Workspace.Missing">A mappa nem található: {0}</sys:String>
+    <sys:String x:Key="Tool.Brush">Ecset</sys:String>
+    <sys:String x:Key="Tool.Eraser">Radír</sys:String>
+    <sys:String x:Key="Tool.BrushHint">Ecset {0:0} px – Shift+görgő: méret</sys:String>
+    <sys:String x:Key="Tool.EraserNeedsPolygon">A radírhoz jelölj ki egy poligont.</sys:String>
     <sys:String x:Key="Tool.Keypoints">Kulcspontok</sys:String>
     <sys:String x:Key="Tool.KeypointsNoSchema">Ennek az osztálynak nincs kulcspont-sémája – add meg az osztály beállításainál.</sys:String>
     <sys:String x:Key="Tool.KeypointsNext">{0} ({1}/{2}) – kattintás: látható, Ctrl+kattintás: takart, N: kihagy, Backspace: vissza, Enter: kész</sys:String>

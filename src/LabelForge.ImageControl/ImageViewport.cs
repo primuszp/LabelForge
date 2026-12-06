@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -90,6 +90,7 @@ public sealed class ImageViewport : ScrollViewer
 
     private void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
+        if (Keyboard.Modifiers == ModifierKeys.Shift) return; // Shift+wheel is the brush size (or plain scrolling)
         var mouse = e.GetPosition(this);
         var before = ViewportToImage(mouse);
         Zoom *= e.Delta > 0 ? 1.15 : 1 / 1.15;

@@ -43,6 +43,12 @@ public partial class MainWindow : Window, IEditorView
             if (viewModel.ToggleImageTag(e.Key - Key.D0)) e.Handled = true;
             return;
         }
+        if (Keyboard.Modifiers == ModifierKeys.Shift && e.Key == Key.M)
+        {
+            viewModel.ActiveTool = LabelForge.Tools.AnnotationTool.Eraser;
+            e.Handled = true;
+            return;
+        }
         if (Keyboard.Modifiers == ModifierKeys.Shift && e.Key == Key.D)
         {
             viewModel.Dataset.NextUnlabeledCommand.Execute(null);

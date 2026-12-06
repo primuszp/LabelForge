@@ -25,6 +25,10 @@
     <sys:String x:Key="Format.ChoosePrompt">This folder holds several annotation formats. Which one do you work with?</sys:String>
     <sys:String x:Key="Action.Cancel">Cancel</sys:String>
     <sys:String x:Key="Workspace.Missing">Folder not found: {0}</sys:String>
+    <sys:String x:Key="Tool.Brush">Brush</sys:String>
+    <sys:String x:Key="Tool.Eraser">Eraser</sys:String>
+    <sys:String x:Key="Tool.BrushHint">Brush {0:0} px – Shift+wheel: size</sys:String>
+    <sys:String x:Key="Tool.EraserNeedsPolygon">Select a polygon to erase from.</sys:String>
     <sys:String x:Key="Tool.Keypoints">Keypoints</sys:String>
     <sys:String x:Key="Tool.KeypointsNoSchema">This class has no keypoint schema – set it in the class settings.</sys:String>
     <sys:String x:Key="Tool.KeypointsNext">{0} ({1}/{2}) – click: visible, Ctrl+click: occluded, N: skip, Backspace: back, Enter: done</sys:String>

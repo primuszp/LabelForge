@@ -748,6 +748,7 @@ public sealed partial class MainViewModel : ObservableObject
             case System.Windows.Input.Key.O: ActiveTool = AnnotationTool.Point; return true;
             case System.Windows.Input.Key.T: ActiveTool = AnnotationTool.RotatedRectangle; return true;
             case System.Windows.Input.Key.K: ActiveTool = AnnotationTool.Keypoints; return true;
+            case System.Windows.Input.Key.M: ActiveTool = AnnotationTool.Brush; return true;
             case System.Windows.Input.Key.F: Editor?.FitImageToWindow(); return true;
             case System.Windows.Input.Key.D0: Editor?.ResetZoom(); return true;
             case System.Windows.Input.Key.H: ToggleSelectedVisibility(); return true;
