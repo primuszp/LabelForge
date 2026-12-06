@@ -80,16 +80,16 @@
               Padding="4,2"
               FontSize="12">
             <MenuItem Header="{DynamicResource Menu.File}" Foreground="{StaticResource TextPrimaryBrush}">
-                <MenuItem Header="Új projekt…" Command="{Binding NewProjectCommand}"/>
-                <MenuItem Header="Projekt megnyitása…" Command="{Binding OpenProjectCommand}"/>
-                <MenuItem Header="Projekt mentése" InputGestureText="Ctrl+Shift+P" Command="{Binding SaveProjectCommand}"/>
-                <MenuItem Header="Projekt mentése másként…" Command="{Binding SaveProjectAsCommand}"/>
-                <MenuItem Header="Projekt bezárása" Command="{Binding CloseProjectCommand}"/>
+                <MenuItem Header="{DynamicResource Action.NewProject}" Command="{Binding NewProjectCommand}"/>
+                <MenuItem Header="{DynamicResource Action.OpenProject}" Command="{Binding OpenProjectCommand}"/>
+                <MenuItem Header="{DynamicResource Action.SaveProject}" InputGestureText="Ctrl+Shift+P" Command="{Binding SaveProjectCommand}"/>
+                <MenuItem Header="{DynamicResource Action.SaveProjectAs}" Command="{Binding SaveProjectAsCommand}"/>
+                <MenuItem Header="{DynamicResource Action.CloseProject}" Command="{Binding CloseProjectCommand}"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource Action.OpenImage}" InputGestureText="Ctrl+O" Command="{Binding OpenImageCommand}"/>
                 <MenuItem Header="{DynamicResource Action.OpenFolder}" InputGestureText="Ctrl+Shift+O" Command="{Binding OpenFolderCommand}"/>
-                <MenuItem Header="Dataset megnyitása..." Command="{Binding OpenDatasetCommand}"/>
-                <MenuItem Header="Import..." Command="{Binding ImportCommand}"/>
+                <MenuItem Header="{DynamicResource Action.OpenDataset}" Command="{Binding OpenDatasetCommand}"/>
+                <MenuItem Header="{DynamicResource Action.Import}" Command="{Binding ImportCommand}"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource Action.Save}" InputGestureText="Ctrl+S" Command="{Binding SaveCommand}"/>
                 <MenuItem Header="{DynamicResource Action.SaveAs}" InputGestureText="Ctrl+Shift+S" Command="{Binding SaveAsCommand}"/>
@@ -101,8 +101,8 @@
                 <MenuItem Header="{DynamicResource Action.Redo}" InputGestureText="Ctrl+Y" Command="{Binding RedoCommand}"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource Action.SelectAll}" InputGestureText="Ctrl+A" Command="{Binding SelectAllCommand}"/>
-                <MenuItem Header="Annotaciok masolasa" InputGestureText="Ctrl+C" Command="{Binding CopyAnnotationsCommand}"/>
-                <MenuItem Header="Annotaciok beillesztese" InputGestureText="Ctrl+V" Command="{Binding PasteAnnotationsCommand}"/>
+                <MenuItem Header="{DynamicResource Action.CopyAnnotations}" InputGestureText="Ctrl+C" Command="{Binding CopyAnnotationsCommand}"/>
+                <MenuItem Header="{DynamicResource Action.PasteAnnotations}" InputGestureText="Ctrl+V" Command="{Binding PasteAnnotationsCommand}"/>
                 <MenuItem Header="{DynamicResource Action.DeleteSelected}" InputGestureText="Del" Command="{Binding DeleteSelectedCommand}"/>
                 <MenuItem Header="{DynamicResource Action.DeleteAll}" Command="{Binding DeleteAllCommand}"/>
             </MenuItem>
@@ -112,7 +112,7 @@
                 <Separator/>
                 <MenuItem Header="{DynamicResource Action.ToggleDataset}" Command="{Binding ToggleDatasetPanelCommand}"/>
                 <MenuItem Header="{DynamicResource Action.ToggleInspector}" Command="{Binding ToggleInspectorCommand}"/>
-                <MenuItem Header="Minimap be/ki" Command="{Binding ToggleMiniMapCommand}"/>
+                <MenuItem Header="{DynamicResource Action.ToggleMinimap}" Command="{Binding ToggleMiniMapCommand}"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource Menu.ResetToolAfterDraw}" IsCheckable="True" IsChecked="{Binding ResetToolAfterDraw}"/>
                 <MenuItem Header="{DynamicResource Menu.AskClassAfterDraw}" IsCheckable="True" IsChecked="{Binding AskClassAfterDraw}"/>
@@ -129,10 +129,10 @@
                 <MenuItem Header="{DynamicResource Tool.Keypoints}" InputGestureText="K" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Keypoints}"/>
                 <MenuItem Header="{DynamicResource Tool.Brush}" InputGestureText="M" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Brush}"/>
                 <MenuItem Header="{DynamicResource Tool.Eraser}" InputGestureText="Shift+M" Command="{Binding SetToolCommand}" CommandParameter="{x:Static tools:AnnotationTool.Eraser}"/>
-                <MenuItem Header="AI modellek es SAM3 beallitasok..." Command="{Binding AutoLabelCommand}"/>
-                <MenuItem Header="AI cimke-megfeleltetes..." Command="{Binding LabelMappingCommand}"/>
-                <MenuItem Header="Javaslatok elfogadása mind" Command="{Binding AcceptAllSuggestionsCommand}"/>
-                <MenuItem Header="Javaslatok törlése" Command="{Binding RejectAllSuggestionsCommand}"/>
+                <MenuItem Header="{DynamicResource Action.AiSettings}" Command="{Binding AutoLabelCommand}"/>
+                <MenuItem Header="{DynamicResource Action.LabelMapping}" Command="{Binding LabelMappingCommand}"/>
+                <MenuItem Header="{DynamicResource Action.AcceptSuggestions}" Command="{Binding AcceptAllSuggestionsCommand}"/>
+                <MenuItem Header="{DynamicResource Action.RejectSuggestions}" Command="{Binding RejectAllSuggestionsCommand}"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource Menu.Export}" Foreground="{StaticResource TextPrimaryBrush}">
                 <MenuItem Header="{DynamicResource Action.ExportAnnotations}" Command="{Binding ExportCommand}"/>
@@ -284,7 +284,7 @@
                           Stretch="Uniform" Width="14" Height="14"/>
                 </Button>
                 <Button Style="{StaticResource IconButtonStyle}" Width="30" Height="30"
-                        ToolTip="100% Zoom (0)" Command="{Binding ResetZoomCommand}">
+                        ToolTip="{DynamicResource Tip.Zoom100}" Command="{Binding ResetZoomCommand}">
                     <TextBlock Text="1:1" FontSize="10" FontWeight="SemiBold"
                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                VerticalAlignment="Center"/>
@@ -295,7 +295,7 @@
 
                 <!-- Undo / Redo -->
                 <Button Style="{StaticResource IconButtonStyle}" Width="30" Height="30"
-                        ToolTip="Visszavonás (Ctrl+Z)" Command="{Binding UndoCommand}">
+                        ToolTip="{DynamicResource Tip.Undo}" Command="{Binding UndoCommand}">
                     <!-- Undo: görbe nyíl balra -->
                     <Path Data="M5,4 L2,7 L5,10 M2,7 C2,4 6,2 10,3 C13,4 14,7 13,10"
                           Fill="Transparent"
@@ -305,7 +305,7 @@
                           Stretch="Uniform" Width="14" Height="12"/>
                 </Button>
                 <Button Style="{StaticResource IconButtonStyle}" Width="30" Height="30"
-                        ToolTip="Újra (Ctrl+Y)" Command="{Binding RedoCommand}">
+                        ToolTip="{DynamicResource Tip.Redo}" Command="{Binding RedoCommand}">
                     <!-- Redo: görbe nyíl jobbra -->
                     <Path Data="M11,4 L14,7 L11,10 M14,7 C14,4 10,2 6,3 C3,4 2,7 3,10"
                           Fill="Transparent"
@@ -328,7 +328,7 @@
                       Width="14" Height="14"
                       VerticalAlignment="Center"
                       Margin="4,0,4,0"
-                      ToolTip="Vertex spacing (poligon/rajzolási sűrűség)"/>
+                      ToolTip="{DynamicResource Tip.VertexSpacing}"/>
                 <Slider Minimum="3" Maximum="40" Value="{Binding DraftPointSpacing}"
                         Width="80"
                         VerticalAlignment="Center"
@@ -345,7 +345,7 @@
                 <Button
                         Style="{StaticResource IconButtonStyle}"
                         Width="34" Height="30"
-                        ToolTip="AI Detektálás (gyors)"
+                        ToolTip="{DynamicResource Tip.AiDetect}"
                         Command="{Binding QuickDetectCommand}">
                     <Grid Width="18" Height="14">
                         <!-- Bounding box + AI spark -->
@@ -365,7 +365,7 @@
                 <Button
                         Style="{StaticResource IconButtonStyle}"
                         Width="34" Height="30"
-                        ToolTip="AI Szegmentálás (gyors)"
+                        ToolTip="{DynamicResource Tip.AiSegment}"
                         Command="{Binding QuickSegmentCommand}">
                     <Grid Width="18" Height="14">
                         <!-- Polygon + AI spark -->
@@ -399,13 +399,13 @@
                       Width="14" Height="14"
                       VerticalAlignment="Center"
                       Margin="4,0,4,0"
-                      ToolTip="Fényerő beállítás (csak nézethez, nem mentett)"/>
+                      ToolTip="{DynamicResource Tip.Brightness}"/>
                 <Slider Minimum="-100" Maximum="100" Value="{Binding Brightness}"
                         Width="80"
                         VerticalAlignment="Center"/>
                 <Button Style="{StaticResource IconButtonStyle}"
                         Width="24" Height="24"
-                        ToolTip="Fényerő visszaállítása (0)"
+                        ToolTip="{DynamicResource Tip.ResetBrightness}"
                         Margin="2,0,0,0"
                         Command="{Binding ResetBrightnessCommand}">
                     <!-- Reset/circle arrow icon -->
@@ -570,7 +570,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Text="Ctrl+O  ·  drag &amp; drop" Foreground="{StaticResource TextMutedBrush}"
+                        <TextBlock Text="{DynamicResource Empty.DropHint}" Foreground="{StaticResource TextMutedBrush}"
                                    FontSize="11" Margin="0,10,0,0"/>
                     </StackPanel>
                 </Border>
@@ -618,16 +618,16 @@
                                 Background="Transparent"
                                 BorderThickness="0"
                                 Padding="0">
-                        <TabItem Header="Annotációk">
+                        <TabItem Header="{DynamicResource Panel.AnnotationsTab}">
                             <controls:AnnotationInspectorPanel DataContext="{Binding Inspector}"/>
                         </TabItem>
-                        <TabItem Header="Kép info">
+                        <TabItem Header="{DynamicResource Panel.ImageInfoTab}">
                             <controls:ImageMetadataPanel DataContext="{Binding Metadata}"/>
                         </TabItem>
-                        <TabItem Header="Review">
+                        <TabItem Header="{DynamicResource Panel.ReviewTab}">
                             <controls:ReviewPanel DataContext="{Binding Review}"/>
                         </TabItem>
-                        <TabItem Header="AI feladatok">
+                        <TabItem Header="{DynamicResource Panel.AiJobsTab}">
                             <controls:AiJobsPanel DataContext="{Binding AiJobs}"/>
                         </TabItem>
                     </TabControl>

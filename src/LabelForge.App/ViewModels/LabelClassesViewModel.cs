@@ -75,12 +75,15 @@ public sealed partial class LabelClassesViewModel : ObservableObject
         CancelAdd();
     }
 
+    private static string Localize(string key, string fallback) =>
+        System.Windows.Application.Current?.TryFindResource(key)?.ToString() ?? fallback;
+
     [RelayCommand]
     private void Remove(LabelClass label)
     {
         if (Classes.Count <= 1)
         {
-            dialogs.ShowMessage("At least one label class is required.");
+            dialogs.ShowMessage(Localize("Message.LastLabelClass", "At least one label class is required."));
             return;
         }
         service.Remove(label);

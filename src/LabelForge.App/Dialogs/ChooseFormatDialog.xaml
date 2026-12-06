@@ -12,7 +12,7 @@
                    Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,12"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button Content="{DynamicResource Action.Cancel}" Padding="14,6" Margin="0,0,8,0" IsCancel="True"/>
-            <Button Content="OK" Style="{StaticResource AccentButtonStyle}" Padding="14,6" IsDefault="True" Click="OkOnClick"/>
+            <Button Content="{DynamicResource Action.Ok}" Style="{StaticResource AccentButtonStyle}" Padding="14,6" IsDefault="True" Click="OkOnClick"/>
         </StackPanel>
         <ListBox x:Name="FormatList" DisplayMemberPath="DisplayName" MinHeight="80" MouseDoubleClick="OkOnClick"/>
     </DockPanel>

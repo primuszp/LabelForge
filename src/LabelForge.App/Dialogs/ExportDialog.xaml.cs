@@ -7,6 +7,8 @@ namespace LabelForge.App.Dialogs;
 
 public partial class ExportDialog : Window
 {
+    private string L(string key, string fallback) => TryFindResource(key) as string ?? fallback;
+
     private readonly ImageDocument? currentDocument;
     private readonly IReadOnlyList<ImageDocument>? allDocuments;
     private readonly IReadOnlyList<string> orderedLabels;
@@ -44,7 +46,7 @@ public partial class ExportDialog : Window
     {
         if (string.IsNullOrWhiteSpace(OutputFolderBox.Text))
         {
-            MessageBox.Show(this, "Please select an output folder.", "LabelForge",
+            MessageBox.Show(this, L("Message.SelectOutputFolder", "Please select an output folder."), "LabelForge",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -97,14 +99,14 @@ public partial class ExportDialog : Window
                 }
             }
 
-            MessageBox.Show(this, $"Export complete.\n\nFiles written to:\n{outputFolder}", "LabelForge",
+            MessageBox.Show(this, L("Message.ExportDone", "Export complete. Files written to:") + "\n" + outputFolder, "LabelForge",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             DialogResult = true;
             Close();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Export failed:\n{ex.Message}", "LabelForge",
+            MessageBox.Show(this, L("Message.ExportFailed", "Export failed:") + "\n" + ex.Message, "LabelForge",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally

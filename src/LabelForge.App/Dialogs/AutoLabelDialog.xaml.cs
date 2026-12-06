@@ -10,6 +10,8 @@ namespace LabelForge.App.Dialogs;
 
 public partial class AutoLabelDialog : Window
 {
+    private string L(string key, string fallback) => TryFindResource(key) as string ?? fallback;
+
     // ── Állapot helyi mezők (dialóg bezáráskor AutoLabelSettings-be mentve) ─
 
     private readonly ImageDocument?       document;
@@ -147,8 +149,8 @@ public partial class AutoLabelDialog : Window
                 ? "\n\nHint: Ez a modell nem elérhető előre-exportált ONNX-ként.\n" +
                   "Exportáld magad: pip install ultralytics && yolo export model=yolov8n.pt format=onnx"
                 : string.Empty;
-            MessageBox.Show(this, $"Letöltési hiba:\n{ex.Message}{hint}",
-                "Letöltési hiba", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, L("Message.DownloadError", "Download error") + ":\n" + ex.Message + hint,
+                L("Message.DownloadError", "Download error"), MessageBoxButton.OK, MessageBoxImage.Warning);
             DownloadStatusText.Text = "Hiba.";
         }
         finally
@@ -206,14 +208,14 @@ public partial class AutoLabelDialog : Window
         var provider = SegmentationProviderBox.SelectedIndex == 1 ? "SAM3" : "YOLO";
         if ((isDetection || provider == "YOLO") && !File.Exists(modelPath))
         {
-            MessageBox.Show(this, "Valassz ervenyes ONNX modellfajlt.", "LabelForge",
+            MessageBox.Show(this, L("Message.SelectOnnx", "Select a valid ONNX model file."), "LabelForge",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (!isDetection && provider == "SAM3" &&
             (string.IsNullOrWhiteSpace(Sam3EndpointBox.Text) || string.IsNullOrWhiteSpace(Sam3PromptsBox.Text)))
         {
-            MessageBox.Show(this, "A SAM3 modellkonyvtar es legalabb egy prompt megadasa kotelezo.", "LabelForge",
+            MessageBox.Show(this, L("Message.Sam3Required", "The SAM3 model folder and at least one prompt are required."), "LabelForge",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -260,7 +262,7 @@ public partial class AutoLabelDialog : Window
         var modelPath = ModelPathBox.Text.Trim();
         if (!File.Exists(modelPath))
         {
-            MessageBox.Show(this, "Válassz érvényes .onnx modell fájlt.", "LabelForge",
+            MessageBox.Show(this, L("Message.SelectOnnx", "Select a valid ONNX model file."), "LabelForge",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -285,14 +287,14 @@ public partial class AutoLabelDialog : Window
 
         if (currentOnly && document?.Image is null)
         {
-            MessageBox.Show(this, "Nyiss meg egy képet az aktuális kép feldolgozásához.", "LabelForge",
+            MessageBox.Show(this, L("Message.OpenImageForCurrent", "Open an image to process the current image."), "LabelForge",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (!currentOnly && datasetImagePaths.Count == 0)
         {
-            MessageBox.Show(this, "Nincs betöltött dataset mappa.", "LabelForge",
+            MessageBox.Show(this, L("Message.NoDataset", "No dataset folder is loaded."), "LabelForge",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -347,8 +349,8 @@ public partial class AutoLabelDialog : Window
         catch (Exception ex)
         {
             StatusLabel.Text = string.Empty;
-            MessageBox.Show(this, $"AI Auto-Label hiba:\n{BuildErrorMessage(ex, modelPath)}",
-                "AI Auto-Label", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, L("Message.AutoLabelError", "AI auto-label error:") + "\n" + BuildErrorMessage(ex, modelPath),
+                L("Dialog.AutoLabel.Title", "AI auto-label"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

@@ -41,7 +41,7 @@
                     <!-- Delete selected -->
                     <Button Style="{StaticResource IconButtonStyle}"
                             Width="22" Height="22"
-                            ToolTip="Kijelöltek törlése (Del)"
+                            ToolTip="{DynamicResource Tip.DeleteSelected}"
                             Command="{Binding DeleteSelectedCommand}">
                         <!-- Trash icon -->
                         <Path Data="M3,6 H13 M5,6 V12 H11 V6 M7,6 V10 M9,6 V10 M5,4 L5,3 H11 L11,4"
@@ -182,26 +182,26 @@
                 <StackPanel Margin="10,8,10,10">
 
                     <!-- Standard flags -->
-                    <TextBlock Text="FLAGEK"
+                    <TextBlock Text="{DynamicResource Panel.Inspector.Flags}"
                                FontSize="9" FontWeight="SemiBold"
                                Foreground="{StaticResource TextMutedBrush}"
                                Margin="0,0,0,6"/>
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                         <CheckBox IsChecked="{Binding Detail.Occluded}"
-                                  Content="Takart"
+                                  Content="{DynamicResource Panel.Inspector.Occluded}"
                                   FontSize="11"
                                   Foreground="{StaticResource TextPrimaryBrush}"
                                   Margin="0,0,12,0"
                                   />
                         <CheckBox IsChecked="{Binding Detail.Truncated}"
-                                  Content="Vágott"
+                                  Content="{DynamicResource Panel.Inspector.Truncated}"
                                   FontSize="11"
                                   Foreground="{StaticResource TextPrimaryBrush}"
                                   Margin="0,0,12,0"
                                   />
                         <CheckBox IsChecked="{Binding Detail.Crowd}"
-                                  Content="Csoport"
+                                  Content="{DynamicResource Panel.Inspector.Group}"
                                   FontSize="11"
                                   Foreground="{StaticResource TextPrimaryBrush}"
                                   />
@@ -214,7 +214,7 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Bizonyosság"
+                        <TextBlock Text="{DynamicResource Panel.Inspector.Confidence}"
                                    FontSize="11"
                                    Foreground="{StaticResource TextPrimaryBrush}"
                                    VerticalAlignment="Center"/>
@@ -238,7 +238,7 @@
                             BorderBrush="{StaticResource BorderBrush}"
                             BorderThickness="0,1,0,0"
                             Padding="0,6,0,0">
-                        <TextBlock Text="EGYÉNI ATTRIBÚTUMOK"
+                        <TextBlock Text="{DynamicResource Panel.Inspector.CustomAttributes}"
                                    FontSize="9" FontWeight="SemiBold"
                                    Foreground="{StaticResource TextMutedBrush}"/>
                     </Border>
@@ -256,14 +256,14 @@
                                  Text="{Binding NewAttributeKey, UpdateSourceTrigger=PropertyChanged}"
                                  Padding="4,3"
                                  FontSize="11"
-                                 ToolTip="Kulcs">
+                                 ToolTip="{DynamicResource Panel.Key}">
                             <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding AddAttributeCommand}"/></TextBox.InputBindings>
                         </TextBox>
                         <TextBox Grid.Column="2"
                                  Text="{Binding NewAttributeValue, UpdateSourceTrigger=PropertyChanged}"
                                  Padding="4,3"
                                  FontSize="11"
-                                 ToolTip="Érték">
+                                 ToolTip="{DynamicResource Panel.Value}">
                             <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding AddAttributeCommand}"/></TextBox.InputBindings>
                         </TextBox>
                         <Button Grid.Column="4"
@@ -287,7 +287,7 @@
                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Grid.Column="2" Text="{Binding Value}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}"
                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                    <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" Width="18" Height="18" ToolTip="Törlés"
+                                    <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" Width="18" Height="18" ToolTip="{DynamicResource Action.Delete}"
                                             Command="{Binding DataContext.RemoveAttributeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                             CommandParameter="{Binding Key}">
                                         <Path Data="M3,3 L13,13 M13,3 L3,13" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.5"

@@ -23,8 +23,8 @@
                         Style="{StaticResource GhostButtonStyle}"
                         Padding="6,2"
                         FontSize="10"
-                        Content="Törlés"
-                        ToolTip="Összes attribútum törlése"
+                        Content="{DynamicResource Action.Delete}"
+                        ToolTip="{DynamicResource Tip.ClearAttributes}"
                         Command="{Binding ClearAllCommand}"/>
             </Grid>
         </Border>
@@ -77,7 +77,7 @@
                         BorderBrush="{StaticResource BorderBrush}"
                         BorderThickness="0,1,0,0"
                         Padding="0,6,0,0">
-                    <TextBlock Text="EGYÉNI TAGEK"
+                    <TextBlock Text="{DynamicResource Panel.ImageInfo.CustomTags}"
                                FontSize="9"
                                FontWeight="SemiBold"
                                Foreground="{StaticResource TextMutedBrush}"/>
@@ -96,14 +96,14 @@
                              Text="{Binding NewKey, UpdateSourceTrigger=PropertyChanged}"
                              Padding="5,3"
                              FontSize="11"
-                             ToolTip="Kulcs (pl. felbontás)">
+                             ToolTip="{DynamicResource Panel.ImageInfo.KeyHint}">
                         <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding AddCustomTagCommand}"/></TextBox.InputBindings>
                     </TextBox>
                     <TextBox Grid.Column="2"
                              Text="{Binding NewValue, UpdateSourceTrigger=PropertyChanged}"
                              Padding="5,3"
                              FontSize="11"
-                             ToolTip="Érték (pl. 1080p)">
+                             ToolTip="{DynamicResource Panel.ImageInfo.ValueHint}">
                         <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding AddCustomTagCommand}"/></TextBox.InputBindings>
                     </TextBox>
                     <Button Grid.Column="4"
@@ -111,7 +111,7 @@
                             Padding="8,3"
                             FontSize="12"
                             Content="+"
-                            ToolTip="Tag hozzáadása"
+                            ToolTip="{DynamicResource Tip.AddTag}"
                             Command="{Binding AddCustomTagCommand}"/>
                 </Grid>
 
@@ -128,7 +128,7 @@
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Grid.Column="2" Text="{Binding Value}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" Width="20" Height="20" ToolTip="Tag törlése"
+                                <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" Width="20" Height="20" ToolTip="{DynamicResource Tip.DeleteTag}"
                                         Command="{Binding DataContext.RemoveCustomTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding Key}">
                                     <Path Data="M3,3 L13,13 M13,3 L3,13" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.5"

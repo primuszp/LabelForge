@@ -61,7 +61,7 @@ public sealed record ProgressFilterOption(string DisplayName, ProgressFilter Val
 
 public sealed class DatasetViewModel : INotifyPropertyChanged
 {
-    private const string AllMonths = "Minden honap";
+    private readonly string AllMonths = Localize("Filter.AllMonths", "All months");
     private string searchText = string.Empty;
     private string? selectedMonth;
     private StatusFilterOption selectedStatusFilter;
@@ -71,9 +71,9 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
     {
         StatusFilters =
         [
-            new("Minden statusz", null), new("Fuggoben", AnnotationWorkflowStatus.Pending),
-            new("AI javaslat", AnnotationWorkflowStatus.AiGenerated), new("Ellenorzott", AnnotationWorkflowStatus.Reviewed),
-            new("Jovahagyott", AnnotationWorkflowStatus.Approved), new("Elutasitott", AnnotationWorkflowStatus.Rejected)
+            new(Localize("Filter.AllStatuses", "All statuses"), null), new(Localize("Filter.Pending", "Pending"), AnnotationWorkflowStatus.Pending),
+            new(Localize("Filter.AiGenerated", "AI suggestion"), AnnotationWorkflowStatus.AiGenerated), new(Localize("Filter.Reviewed", "Reviewed"), AnnotationWorkflowStatus.Reviewed),
+            new(Localize("Filter.Approved", "Approved"), AnnotationWorkflowStatus.Approved), new(Localize("Filter.Rejected", "Rejected"), AnnotationWorkflowStatus.Rejected)
         ];
         selectedStatusFilter = StatusFilters[0];
         ProgressFilters =

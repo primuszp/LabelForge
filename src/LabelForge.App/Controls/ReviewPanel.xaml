@@ -3,16 +3,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="{StaticResource PanelBgBrush}">
     <StackPanel Margin="10">
-        <TextBlock Text="Munkafolyamat" FontWeight="SemiBold" FontSize="11" Margin="0,0,0,6"/>
+        <TextBlock Text="{DynamicResource Panel.Review.Workflow}" FontWeight="SemiBold" FontSize="11" Margin="0,0,0,6"/>
         <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding Status}"/>
-        <TextBlock Text="Adathalmaz split" FontWeight="SemiBold" FontSize="11" Margin="0,12,0,6"/>
+        <TextBlock Text="{DynamicResource Panel.Review.Split}" FontWeight="SemiBold" FontSize="11" Margin="0,12,0,6"/>
         <ComboBox ItemsSource="{Binding Splits}" SelectedItem="{Binding Split}"/>
-        <TextBlock Text="Kepminoseg" FontWeight="SemiBold" FontSize="11" Margin="0,12,0,6"/>
+        <TextBlock Text="{DynamicResource Panel.Review.Quality}" FontWeight="SemiBold" FontSize="11" Margin="0,12,0,6"/>
         <ComboBox ItemsSource="{Binding Qualities}" SelectedItem="{Binding Quality}"/>
-        <TextBlock Text="Ellenorzo" FontWeight="SemiBold" FontSize="11" Margin="0,12,0,6"/>
+        <TextBlock Text="{DynamicResource Panel.Review.Reviewer}" FontWeight="SemiBold" FontSize="11" Margin="0,12,0,6"/>
         <TextBox Text="{Binding Reviewer, UpdateSourceTrigger=PropertyChanged}"/>
         <TextBlock Margin="0,14,0,0" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"
-                   Text="Alt+1 Fuggoben   Alt+2 Ellenorzott   Alt+3 Jovahagyott   Alt+4 Elutasitott"
+                   Text="{DynamicResource Panel.Review.Shortcuts}"
                    TextWrapping="Wrap"/>
     </StackPanel>
 </UserControl>

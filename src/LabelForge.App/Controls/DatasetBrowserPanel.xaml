@@ -59,7 +59,7 @@
 
         <Border DockPanel.Dock="Top" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="8,6">
             <StackPanel>
-                <TextBox Height="26" Padding="6,3" FontSize="11" ToolTip="Kereses fajlnev alapjan"
+                <TextBox Height="26" Padding="6,3" FontSize="11" ToolTip="{DynamicResource Filter.Search}"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
                 <Grid Margin="0,5,0,0">
                     <Grid.ColumnDefinitions>
@@ -109,7 +109,7 @@
                            Foreground="{StaticResource TextSecondaryBrush}"
                            Text="{Binding PositionText}"/>
 
-                <Button Grid.Column="2" Margin="3,0" Height="26" Padding="6,0" ToolTip="Tovabbi kepek betoltese"
+                <Button Grid.Column="2" Margin="3,0" Height="26" Padding="6,0" ToolTip="{DynamicResource Action.LoadMore}"
                         Command="{Binding LoadMoreCommand}">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">

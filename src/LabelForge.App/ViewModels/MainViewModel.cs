@@ -206,7 +206,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (path is null) return;
         if (!await projectService.OpenAsync(path))
         {
-            dialogs.ShowMessage("Nem sikerült megnyitni a projektfájlt.", kind: MessageKind.Warning);
+            dialogs.ShowMessage(Localize("Message.ProjectOpenFailed", "Could not open the project file."), kind: MessageKind.Warning);
             return;
         }
 
@@ -268,7 +268,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task OpenFolderAsync()
     {
-        var folder = dialogs.OpenFolder("Select dataset folder");
+        var folder = dialogs.OpenFolder(Localize("Message.SelectDatasetFolder", "Select dataset folder"));
         if (folder is not null) await OpenWorkspaceAsync(folder);
     }
 
@@ -387,7 +387,7 @@ public sealed partial class MainViewModel : ObservableObject
         var imagePath = ResolveImagePath(path, loaded.Image?.FilePath);
         if (imagePath is null)
         {
-            dialogs.ShowMessage("JSON loaded, but referenced image not found.", kind: MessageKind.Warning);
+            dialogs.ShowMessage(Localize("Message.JsonImageMissing", "JSON loaded, but the referenced image was not found."), kind: MessageKind.Warning);
             Image = null;
             Document = loaded;
             return;
@@ -406,7 +406,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (Document.Image is null)
         {
-            dialogs.ShowMessage("Open an image before saving.");
+            dialogs.ShowMessage(Localize("Message.OpenImageBeforeSave", "Open an image before saving."));
             return;
         }
 
@@ -477,7 +477,7 @@ public sealed partial class MainViewModel : ObservableObject
         QueueSaveIfDirty();
         if (await saveQueue.FlushAsync()) return true;
         var files = string.Join("\n", saveQueue.FailedKeys.Select(Path.GetFileName));
-        dialogs.ShowMessage($"{failureMessage}\n{files}", kind: MessageKind.Warning);
+        dialogs.ShowMessage(failureMessage + "\n" + files, kind: MessageKind.Warning);
         return false;
     }
 
@@ -501,7 +501,7 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task<bool> LeaveCurrentSourceAsync()
     {
         navigationCts?.Cancel(); // an image still loading from the old source must not appear after the switch
-        if (!await FlushSavesAsync("A mentés nem sikerült, a váltás megszakítva:")) return false;
+        if (!await FlushSavesAsync(Localize("Message.SaveFailedSwitch", "Save failed, switch cancelled:"))) return false;
         try
         {
             if (activeCocoDataset is not null)
@@ -516,7 +516,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            dialogs.ShowMessage($"A mentés nem sikerült, a váltás megszakítva:\n{ex.Message}", kind: MessageKind.Warning);
+            dialogs.ShowMessage(Localize("Message.SaveFailedSwitch", "Save failed, switch cancelled:") + "\n" + ex.Message, kind: MessageKind.Warning);
             return false;
         }
     }
@@ -524,12 +524,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Asks about unsaved work, saves, and releases resources. False keeps the window open.</summary>
     public async Task<bool> PrepareCloseAsync()
     {
-        if (!await FlushSavesAsync("A mentés nem sikerült, az ablak nyitva marad:")) return false;
+        if (!await FlushSavesAsync(Localize("Message.SaveFailedKeepOpen", "Save failed, the window stays open:"))) return false;
         try
         {
             if (Document.IsDirty || activeCocoDataset?.IsDirty == true)
             {
-                var answer = dialogs.AskYesNoCancel("There are unsaved changes. Save before closing?");
+                var answer = dialogs.AskYesNoCancel(Localize("Message.UnsavedChanges", "There are unsaved changes. Save before closing?"));
                 if (answer is null) return false;
                 if (answer == true)
                 {
@@ -541,7 +541,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            dialogs.ShowMessage($"A mentés nem sikerült, az ablak nyitva marad:\n{ex.Message}", kind: MessageKind.Warning);
+            dialogs.ShowMessage(Localize("Message.SaveFailedKeepOpen", "Save failed, the window stays open:") + "\n" + ex.Message, kind: MessageKind.Warning);
             return false;
         }
 
@@ -570,7 +570,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex) when (!cts.IsCancellationRequested)
         {
-            dialogs.ShowMessage($"A kép nem nyitható meg:\n{ex.Message}", kind: MessageKind.Warning);
+            dialogs.ShowMessage(Localize("Message.ImageOpenFailed", "The image cannot be opened:") + "\n" + ex.Message, kind: MessageKind.Warning);
         }
         catch (Exception)
         {
@@ -775,7 +775,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (Document.Image is null)
         {
-            dialogs.ShowMessage("Open an image before exporting.");
+            dialogs.ShowMessage(Localize("Message.OpenImageBeforeExport", "Open an image before exporting."));
             return;
         }
         dialogs.ShowExport(Document, labelService.Classes.Select(c => c.Name).ToList());
@@ -891,7 +891,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            dialogs.ShowMessage($"AI hiba: {ex.Message}", kind: MessageKind.Warning);
+            dialogs.ShowMessage(Localize("Message.AiError", "AI error:") + " " + ex.Message, kind: MessageKind.Warning);
         }
         finally
         {
@@ -1014,7 +1014,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            dialogs.ShowMessage($"A beállítás nem menthető:\n{ex.Message}", kind: MessageKind.Warning);
+            dialogs.ShowMessage(Localize("Message.PreferencesSaveFailed", "The setting cannot be saved:") + "\n" + ex.Message, kind: MessageKind.Warning);
         }
     }
 

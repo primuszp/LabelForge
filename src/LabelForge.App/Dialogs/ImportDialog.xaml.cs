@@ -8,6 +8,8 @@ namespace LabelForge.App.Dialogs;
 
 public partial class ImportDialog : Window
 {
+    private string L(string key, string fallback) => TryFindResource(key) as string ?? fallback;
+
     public ImportDialog(IReadOnlyList<IAnnotationStorePlugin> plugins, Window owner)
     {
         InitializeComponent();
@@ -42,14 +44,14 @@ public partial class ImportDialog : Window
     {
         if (SelectedPlugin is null)
         {
-            MessageBox.Show(this, "Please select a store plugin.", "LabelForge",
+            MessageBox.Show(this, L("Message.SelectPlugin", "Please select a store plugin."), "LabelForge",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(FolderBox.Text) || !Directory.Exists(FolderBox.Text))
         {
-            MessageBox.Show(this, "Please select an existing dataset folder.", "LabelForge",
+            MessageBox.Show(this, L("Message.SelectExistingFolder", "Please select an existing dataset folder."), "LabelForge",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
