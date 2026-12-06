@@ -32,6 +32,14 @@ public partial class MainWindow : Window, IEditorView
         AnnotationCanvas.InteractionHintChanged += (_, text) => viewModel.Status.HintText = text;
         MiniMap.SetViewport(Viewport);
 
+        CommandPaletteView.Cancelled += (_, _) => viewModel.IsCommandPaletteOpen = false;
+        CommandPaletteView.Chosen += (_, entry) =>
+        {
+            viewModel.IsCommandPaletteOpen = false;
+            // after the popup is gone, so a command that opens a dialog does not start under it
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, entry.Execute);
+        };
+
         _ = viewModel.InitializeAsync();
     }
 
@@ -47,7 +55,7 @@ public partial class MainWindow : Window, IEditorView
         base.OnPreviewKeyDown(e);
         // Single-key shortcuts must not steal typing from text boxes, so they live here and not in Window.InputBindings.
         // The class picker popup handles its own keys.
-        if (e.OriginalSource is TextBoxBase || viewModel.IsClassPickerOpen) return;
+        if (e.OriginalSource is TextBoxBase || viewModel.IsClassPickerOpen || viewModel.IsCommandPaletteOpen) return;
         if (Keyboard.Modifiers == ModifierKeys.Shift && e.Key is >= Key.D1 and <= Key.D9)
         {
             if (viewModel.ToggleImageTag(e.Key - Key.D0)) e.Handled = true;
@@ -86,6 +94,8 @@ public partial class MainWindow : Window, IEditorView
         closeReady = true;
         _ = Dispatcher.BeginInvoke(Close);
     }
+
+    private void CommandPaletteOnOpened(object? sender, EventArgs e) => CommandPaletteView.Load(CommandPalette.FromMenu(MainMenu));
 
     // ── Quick class picker: focus and keys only, the choice is the view model's ──
 

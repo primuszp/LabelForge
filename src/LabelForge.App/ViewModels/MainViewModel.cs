@@ -705,6 +705,9 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand] private void ToggleDatasetPanel() => IsDatasetPanelVisible = !IsDatasetPanelVisible;
     [RelayCommand] private void ToggleInspector() => IsInspectorVisible = !IsInspectorVisible;
     [RelayCommand] private void ToggleMiniMap() => ShowMiniMap = !ShowMiniMap;
+
+    [ObservableProperty] private bool isCommandPaletteOpen;
+    [RelayCommand] private void OpenCommandPalette() => IsCommandPaletteOpen = true;
     [RelayCommand] private void ResetBrightness() => Brightness = 0;
     [RelayCommand] private void SetTool(AnnotationTool tool) => ActiveTool = tool;
 

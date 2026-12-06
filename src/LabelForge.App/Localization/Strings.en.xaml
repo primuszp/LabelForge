@@ -25,6 +25,16 @@
     <sys:String x:Key="Format.ChoosePrompt">This folder holds several annotation formats. Which one do you work with?</sys:String>
     <sys:String x:Key="Action.Cancel">Cancel</sys:String>
     <sys:String x:Key="Toast.Close">Close</sys:String>
+    <sys:String x:Key="Action.CommandPalette">Command palette</sys:String>
+    <sys:String x:Key="Action.PreviousImage">Previous image</sys:String>
+    <sys:String x:Key="Action.NextImage">Next image</sys:String>
+    <sys:String x:Key="Action.NextUnlabeled">Next unlabeled image</sys:String>
+    <sys:String x:Key="Review.Pending">Status: pending</sys:String>
+    <sys:String x:Key="Review.Reviewed">Status: reviewed</sys:String>
+    <sys:String x:Key="Review.Approved">Status: approved</sys:String>
+    <sys:String x:Key="Review.Rejected">Status: rejected</sys:String>
+    <sys:String x:Key="Palette.Placeholder">Search commands…</sys:String>
+    <sys:String x:Key="Palette.Empty">No match</sys:String>
     <sys:String x:Key="Workspace.Missing">Folder not found: {0}</sys:String>
     <sys:String x:Key="Action.OpenDataset">Open dataset…</sys:String>
     <sys:String x:Key="Action.Import">Import…</sys:String>

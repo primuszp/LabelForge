@@ -36,6 +36,7 @@
         <KeyBinding Key="Delete" Command="{Binding DeleteSelectedCommand}"/>
         <KeyBinding Key="O" Modifiers="Control+Shift" Command="{Binding OpenFolderCommand}"/>
         <KeyBinding Key="P" Modifiers="Control+Shift" Command="{Binding SaveProjectCommand}"/>
+        <KeyBinding Key="K" Modifiers="Control" Command="{Binding OpenCommandPaletteCommand}"/>
         <KeyBinding Key="D1" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Pending}"/>
         <KeyBinding Key="D2" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Reviewed}"/>
         <KeyBinding Key="D3" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Approved}"/>
@@ -71,8 +72,14 @@
                 </StackPanel>
             </Border>
         </Popup>
+        <!-- Command palette (Ctrl+K): built from the main menu on every open -->
+        <Popup x:Name="CommandPaletteHost" Placement="Center" StaysOpen="False" AllowsTransparency="True"
+               PlacementTarget="{Binding RelativeSource={RelativeSource AncestorType=DockPanel}}" VerticalOffset="-120"
+               IsOpen="{Binding IsCommandPaletteOpen, Mode=TwoWay}" Opened="CommandPaletteOnOpened">
+            <controls:CommandPalettePopup x:Name="CommandPaletteView"/>
+        </Popup>
         <!-- ══════ MENU BAR ══════ -->
-        <Menu DockPanel.Dock="Top"
+        <Menu x:Name="MainMenu" DockPanel.Dock="Top"
               Background="{StaticResource PanelBgBrush}"
               Foreground="{StaticResource TextPrimaryBrush}"
               BorderBrush="{StaticResource BorderBrush}"
@@ -105,8 +112,19 @@
                 <MenuItem Header="{DynamicResource Action.PasteAnnotations}" InputGestureText="Ctrl+V" Command="{Binding PasteAnnotationsCommand}"/>
                 <MenuItem Header="{DynamicResource Action.DeleteSelected}" InputGestureText="Del" Command="{Binding DeleteSelectedCommand}"/>
                 <MenuItem Header="{DynamicResource Action.DeleteAll}" Command="{Binding DeleteAllCommand}"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Review.Pending}" InputGestureText="Alt+1" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Pending}"/>
+                <MenuItem Header="{DynamicResource Review.Reviewed}" InputGestureText="Alt+2" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Reviewed}"/>
+                <MenuItem Header="{DynamicResource Review.Approved}" InputGestureText="Alt+3" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Approved}"/>
+                <MenuItem Header="{DynamicResource Review.Rejected}" InputGestureText="Alt+4" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Rejected}"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource Menu.View}" Foreground="{StaticResource TextPrimaryBrush}">
+                <MenuItem Header="{DynamicResource Action.CommandPalette}" InputGestureText="Ctrl+K" Command="{Binding OpenCommandPaletteCommand}"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Action.PreviousImage}" InputGestureText="A" Command="{Binding Dataset.PreviousCommand}"/>
+                <MenuItem Header="{DynamicResource Action.NextImage}" InputGestureText="D" Command="{Binding Dataset.NextCommand}"/>
+                <MenuItem Header="{DynamicResource Action.NextUnlabeled}" InputGestureText="Shift+D" Command="{Binding Dataset.NextUnlabeledCommand}"/>
+                <Separator/>
                 <MenuItem Header="{DynamicResource Action.Fit}" InputGestureText="F" Command="{Binding FitCommand}"/>
                 <MenuItem Header="{DynamicResource Action.Zoom100}" InputGestureText="0" Command="{Binding ResetZoomCommand}"/>
                 <Separator/>

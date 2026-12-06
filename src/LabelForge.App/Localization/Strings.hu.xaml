@@ -25,6 +25,16 @@
     <sys:String x:Key="Format.ChoosePrompt">A mappában több címkeformátum is van. Melyikkel dolgozol?</sys:String>
     <sys:String x:Key="Action.Cancel">Mégse</sys:String>
     <sys:String x:Key="Toast.Close">Bezárás</sys:String>
+    <sys:String x:Key="Action.CommandPalette">Parancspaletta</sys:String>
+    <sys:String x:Key="Action.PreviousImage">Előző kép</sys:String>
+    <sys:String x:Key="Action.NextImage">Következő kép</sys:String>
+    <sys:String x:Key="Action.NextUnlabeled">Következő címkézetlen kép</sys:String>
+    <sys:String x:Key="Review.Pending">Állapot: függőben</sys:String>
+    <sys:String x:Key="Review.Reviewed">Állapot: ellenőrzött</sys:String>
+    <sys:String x:Key="Review.Approved">Állapot: jóváhagyott</sys:String>
+    <sys:String x:Key="Review.Rejected">Állapot: elutasított</sys:String>
+    <sys:String x:Key="Palette.Placeholder">Parancs keresése…</sys:String>
+    <sys:String x:Key="Palette.Empty">Nincs találat</sys:String>
     <sys:String x:Key="Workspace.Missing">A mappa nem található: {0}</sys:String>
     <sys:String x:Key="Action.OpenDataset">Adathalmaz megnyitása…</sys:String>
     <sys:String x:Key="Action.Import">Importálás…</sys:String>
