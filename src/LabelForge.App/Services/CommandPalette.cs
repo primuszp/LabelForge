@@ -69,3 +69,31 @@ public static class CommandPalette
         return builder.ToString();
     }
 }
+
+public sealed record ShortcutGroup(string Title, IReadOnlyList<(string Gesture, string Text)> Items);
+
+/// <summary>The F1 sheet: every menu entry that has a gesture, by menu, then the canvas gestures no menu item carries.</summary>
+public static class ShortcutSheet
+{
+    // Gestures that contain words are keys too, so they follow the language.
+    private static readonly (string Gesture, string Key)[] Canvas =
+    [
+        ("A / D", "Help.PrevNext"), ("← / →", "Help.PrevNext"), ("Shift+D", "Help.NextUnlabeled"),
+        ("1–9", "Help.ClassHotKey"), ("Shift+1–9", "Help.ImageTag"), ("H", "Help.ToggleVisibility"),
+        ("Esc", "Help.Escape"), ("Enter", "Help.Finish"), ("Backspace", "Help.RemoveVertex"),
+        ("Del", "Help.Delete"), ("Ctrl+D", "Help.Duplicate"), ("↑ ↓ ← →", "Help.Nudge"), ("Shift+↑ ↓ ← →", "Help.NudgeFar"),
+        ("N", "Help.KeypointSkip"), ("Help.CtrlClick", "Help.KeypointOccluded"),
+        ("Help.ShiftWheel", "Help.BrushSize"), ("Help.SpaceDrag", "Help.Pan"),
+    ];
+
+    public static IReadOnlyList<ShortcutGroup> Build(IReadOnlyList<PaletteEntry> entries, Func<string, string> localize)
+    {
+        var groups = entries
+            .Where(e => e.Gesture.Length > 0)
+            .GroupBy(e => e.Group) // GroupBy keeps first-appearance order, which is menu order
+            .Select(g => new ShortcutGroup(g.Key, g.Select(e => (e.Gesture, e.Title)).ToList()))
+            .ToList();
+        groups.Add(new ShortcutGroup(localize("Help.CanvasGroup"), Canvas.Select(c => (c.Gesture.StartsWith("Help.") ? localize(c.Gesture) : c.Gesture, localize(c.Key))).ToList()));
+        return groups;
+    }
+}

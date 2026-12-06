@@ -120,6 +120,7 @@
             </MenuItem>
             <MenuItem Header="{DynamicResource Menu.View}" Foreground="{StaticResource TextPrimaryBrush}">
                 <MenuItem Header="{DynamicResource Action.CommandPalette}" InputGestureText="Ctrl+K" Command="{Binding OpenCommandPaletteCommand}"/>
+                <MenuItem Header="{DynamicResource Action.Shortcuts}" InputGestureText="F1" Command="{Binding ToggleShortcutSheetCommand}"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource Action.PreviousImage}" InputGestureText="A" Command="{Binding Dataset.PreviousCommand}"/>
                 <MenuItem Header="{DynamicResource Action.NextImage}" InputGestureText="D" Command="{Binding Dataset.NextCommand}"/>
@@ -651,6 +652,11 @@
                     </TabControl>
                 </Grid>
             </Border>
+
+            <!-- ── Shortcut sheet (F1 / ?) ── -->
+            <controls:ShortcutSheetView x:Name="ShortcutSheetView" Grid.Column="0" Grid.ColumnSpan="5"
+                                        Visibility="{Binding IsShortcutSheetOpen, Converter={StaticResource BoolVis}}"
+                                        MouseDown="ShortcutSheetOnMouseDown"/>
 
             <!-- ── Toasts: bottom-right, above the status bar ── -->
             <ItemsControl Grid.Column="0" Grid.ColumnSpan="5" ItemsSource="{Binding Toasts.Items}"

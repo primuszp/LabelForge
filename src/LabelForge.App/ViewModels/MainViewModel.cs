@@ -708,6 +708,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty] private bool isCommandPaletteOpen;
     [RelayCommand] private void OpenCommandPalette() => IsCommandPaletteOpen = true;
+
+    [ObservableProperty] private bool isShortcutSheetOpen;
+    [RelayCommand] private void ToggleShortcutSheet() => IsShortcutSheetOpen = !IsShortcutSheetOpen;
     [RelayCommand] private void ResetBrightness() => Brightness = 0;
     [RelayCommand] private void SetTool(AnnotationTool tool) => ActiveTool = tool;
 

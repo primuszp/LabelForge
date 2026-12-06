@@ -32,6 +32,10 @@ public partial class MainWindow : Window, IEditorView
         AnnotationCanvas.InteractionHintChanged += (_, text) => viewModel.Status.HintText = text;
         MiniMap.SetViewport(Viewport);
 
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.IsShortcutSheetOpen) && viewModel.IsShortcutSheetOpen) LoadShortcutSheet();
+        };
         CommandPaletteView.Cancelled += (_, _) => viewModel.IsCommandPaletteOpen = false;
         CommandPaletteView.Chosen += (_, entry) =>
         {
@@ -53,6 +57,12 @@ public partial class MainWindow : Window, IEditorView
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
+        if (e.Key == Key.F1 || (e.Key == Key.Escape && viewModel.IsShortcutSheetOpen))
+        {
+            viewModel.IsShortcutSheetOpen = e.Key == Key.F1 && !viewModel.IsShortcutSheetOpen;
+            e.Handled = true;
+            return;
+        }
         // Single-key shortcuts must not steal typing from text boxes, so they live here and not in Window.InputBindings.
         // The class picker popup handles its own keys.
         if (e.OriginalSource is TextBoxBase || viewModel.IsClassPickerOpen || viewModel.IsCommandPaletteOpen) return;
@@ -94,6 +104,20 @@ public partial class MainWindow : Window, IEditorView
         closeReady = true;
         _ = Dispatcher.BeginInvoke(Close);
     }
+
+    // "?" arrives as text, so it works whatever key the keyboard layout puts it on.
+    protected override void OnPreviewTextInput(TextCompositionEventArgs e)
+    {
+        base.OnPreviewTextInput(e);
+        if (e.Text != "?" || e.OriginalSource is TextBoxBase || viewModel.IsClassPickerOpen || viewModel.IsCommandPaletteOpen) return;
+        viewModel.ToggleShortcutSheetCommand.Execute(null);
+        e.Handled = true;
+    }
+
+    private void ShortcutSheetOnMouseDown(object sender, MouseButtonEventArgs e) => viewModel.IsShortcutSheetOpen = false;
+
+    private void LoadShortcutSheet() =>
+        ShortcutSheetView.Load(ShortcutSheet.Build(CommandPalette.FromMenu(MainMenu), key => TryFindResource(key) as string ?? key));
 
     private void CommandPaletteOnOpened(object? sender, EventArgs e) => CommandPaletteView.Load(CommandPalette.FromMenu(MainMenu));
 

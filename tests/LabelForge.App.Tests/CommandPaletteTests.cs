@@ -102,3 +102,33 @@ public class CommandPaletteTests
         Assert.True(toggle.IsChecked);
     });
 }
+
+public class ShortcutSheetTests
+{
+    private static PaletteEntry Entry(string group, string title, string gesture) => new(title, group, gesture, () => { }, () => true);
+
+    [Fact]
+    public void Build_KeepsOnlyEntriesWithGesture_GroupedInMenuOrder()
+    {
+        PaletteEntry[] entries = [Entry("File", "Open", "Ctrl+O"), Entry("File", "Recent", ""), Entry("Edit", "Undo", "Ctrl+Z")];
+
+        var groups = ShortcutSheet.Build(entries, key => key);
+
+        Assert.Equal("File", groups[0].Title);
+        Assert.Equal([("Ctrl+O", "Open")], groups[0].Items);
+        Assert.Equal("Edit", groups[1].Title);
+        Assert.Equal([("Ctrl+Z", "Undo")], groups[1].Items);
+        Assert.Equal(3, groups.Count);
+    }
+
+    [Fact]
+    public void Build_EndsWithCanvasGroup()
+    {
+        var groups = ShortcutSheet.Build([], key => "<" + key + ">");
+
+        var canvas = Assert.Single(groups);
+        Assert.Equal("<Help.CanvasGroup>", canvas.Title);
+        Assert.Contains(canvas.Items, i => i.Gesture == "Shift+D" && i.Text.StartsWith("<Help."));
+        Assert.Contains(canvas.Items, i => i.Gesture == "N" && i.Text.StartsWith("<Help."));
+    }
+}
