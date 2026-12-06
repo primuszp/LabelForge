@@ -172,4 +172,17 @@ public sealed class LabelMeAnnotationStoreTests
         }
         finally { File.Delete(path); }
     }
+
+    [Fact]
+    public async Task Keypoints_ShortVisibilityList_RestAreVisible()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(path, """{"shapes":[{"label":"p","shape_type":"keypoints","points":[[1,1],[2,2]],"visibility":[1]}],"imagePath":"s.jpg","imageWidth":1,"imageHeight":1}""");
+        try
+        {
+            var shape = Assert.IsType<KeypointsShape>(Assert.Single((await new LabelMeAnnotationStore().LoadAsync(path)).Annotations).Shape);
+            Assert.Equal([KeypointVisibility.Occluded, KeypointVisibility.Visible], shape.Keypoints.Select(k => k.Visibility));
+        }
+        finally { File.Delete(path); }
+    }
 }

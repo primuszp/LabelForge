@@ -131,7 +131,7 @@ public sealed class HawkwoodAnnotationStore : IAnnotationStorePlugin
     /// <summary>Image-level tags have no place, and woodlog/antiwoodlog sidecars are axis-aligned boxes.</summary>
     public bool CanStore(ImageDocument document) =>
         document.Tags.Count == 0
-        && document.Annotations.All(a => a.Label == MaskLabel || !IsHawkwoodLabel(a.Label) || a.Shape is RectangleShape); // wood sidecars hold boxes only
+        && document.Annotations.All(a => (a.Label == MaskLabel && a.Shape is not KeypointsShape) || !IsHawkwoodLabel(a.Label) || a.Shape is RectangleShape); // wood sidecars hold boxes only; a skeleton must not be burned into the mask
 
     /// <summary>A document standing in for a loaded one keeps its "mask unchanged" state, so an untouched PNG is not re-rasterized.</summary>
     internal static void AdoptMaskState(ImageDocument loaded, ImageDocument replacement)

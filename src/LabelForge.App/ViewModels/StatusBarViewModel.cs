@@ -12,6 +12,8 @@ public sealed partial class StatusBarViewModel : ObservableObject
     /// <summary>Set while a background save has failed; null hides the error and its retry button.</summary>
     [ObservableProperty] private string? saveErrorText;
     [ObservableProperty] private bool hasFallbackFile;
+    /// <summary>The canvas's live tool hint (next keypoint, brush size, why a click did nothing).</summary>
+    [ObservableProperty] private string hintText = string.Empty;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ZoomText))] private double zoom = 1;
 
     public string ZoomText => $"{Zoom * 100:F0}%";

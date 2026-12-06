@@ -201,4 +201,14 @@ public sealed class HawkwoodAnnotationStoreTests : IDisposable
         document.Annotations.Add(new Annotation { Label = "woodlog", Shape = KeypointsShape.Create(KeypointSchema.Parse("a,b", null)!) });
         Assert.False(new HawkwoodAnnotationStore().CanStore(document));
     }
+
+    [Fact]
+    public void CanStore_KeypointsWithMaskLabel_IsFalse()
+    {
+        var shape = KeypointsShape.Create(KeypointSchema.Parse("a,b,c", null)!);
+        for (var i = 0; i < 3; i++) shape.Keypoints[i] = new(new(i * 10, i), KeypointVisibility.Visible);
+        var document = new ImageDocument();
+        document.Annotations.Add(new Annotation { Label = "woodlog-mask", Shape = shape });
+        Assert.False(new HawkwoodAnnotationStore().CanStore(document));
+    }
 }

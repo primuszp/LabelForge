@@ -143,6 +143,7 @@ public sealed class AnnotationCanvas : Canvas
 
         canvas.brushStroke = null;
         canvas.brushCursor = null;
+        canvas.InteractionHintChanged?.Invoke(canvas, string.Empty);
         canvas.ActiveToolChanged?.Invoke(d, (AnnotationTool)e.NewValue);
     }
 
@@ -217,6 +218,7 @@ public sealed class AnnotationCanvas : Canvas
         }
 
         SaveUndoState();
+        if (activeAnnotation is not null && selected.Contains(activeAnnotation)) EndDrafts();
         foreach (var annotation in selected)
         {
             Document.Annotations.Remove(annotation);
@@ -389,10 +391,7 @@ public sealed class AnnotationCanvas : Canvas
 
         canvas.undoStack.Clear();
         canvas.redoStack.Clear();
-        canvas.activeAnnotation = null;
-        canvas.isPolylineDrawing = false;
-        canvas.isPolygonDrawing = false;
-        canvas.isKeypointDrawing = false;
+        canvas.EndDrafts();
         canvas.hoveredAnnotation = null;
         canvas.InvalidateVisual();
     }
@@ -1603,6 +1602,18 @@ public sealed class AnnotationCanvas : Canvas
         InvalidateVisual();
     }
 
+    /// <summary>Forgets any in-progress drawing (draft annotation, polygon/polyline/keypoint flags, brush stroke).</summary>
+    private void EndDrafts()
+    {
+        activeAnnotation = null;
+        isPolylineDrawing = false;
+        isPolygonDrawing = false;
+        isKeypointDrawing = false;
+        brushStroke = null;
+        if (IsMouseCaptured) ReleaseMouseCapture();
+        InteractionHintChanged?.Invoke(this, string.Empty);
+    }
+
     private void SaveUndoState()
     {
         if (Document is null)
@@ -1627,7 +1638,7 @@ public sealed class AnnotationCanvas : Canvas
             Document.Annotations.Add(annotation);
         }
 
-        activeAnnotation = null;
+        EndDrafts(); // the draft annotation is gone or replaced by a snapshot copy
         Document.IsDirty = true;
         InvalidateVisual();
     }

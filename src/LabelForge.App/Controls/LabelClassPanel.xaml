@@ -230,9 +230,9 @@
                                         </DockPanel>
                                         <Slider Minimum="0.5" Maximum="16" Value="{Binding StrokeThickness}" Margin="0,4,0,0"/>
                                         <TextBlock Text="{DynamicResource Labels.Keypoints}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,10,0,0"/>
-                                        <TextBox Text="{Binding Keypoints, UpdateSourceTrigger=LostFocus}" Margin="0,4,0,0" ToolTip="nose, left_eye, right_eye"/>
+                                        <TextBox Text="{Binding Keypoints, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" ToolTip="nose, left_eye, right_eye"/>
                                         <TextBlock Text="{DynamicResource Labels.Skeleton}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,8,0,0"/>
-                                        <TextBox Text="{Binding Skeleton, UpdateSourceTrigger=LostFocus}" Margin="0,4,0,0" ToolTip="1-2, 1-3"/>
+                                        <TextBox Text="{Binding Skeleton, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" ToolTip="1-2, 1-3"/>
                                     </StackPanel>
                                 </Border>
                             </Popup>

@@ -206,7 +206,7 @@ public sealed class LabelMeAnnotationStore
             .Select(e => (e[0], e[1])).ToList(),
         Keypoints = new(points.Select((p, i) =>
         {
-            var v = (KeypointVisibility)(dto.Visibility?.ElementAtOrDefault(i) ?? 2);
+            var v = (KeypointVisibility)(dto.Visibility is { } list && i < list.Count ? list[i] : 2);
             return Enum.IsDefined(v) ? new Keypoint(p, v) : new Keypoint(p, KeypointVisibility.Visible);
         }))
     };

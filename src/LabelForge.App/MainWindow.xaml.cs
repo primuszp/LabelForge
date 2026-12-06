@@ -25,6 +25,7 @@ public partial class MainWindow : Window, IEditorView
 
         AnnotationCanvas.LabelStyleProvider = viewModel.GetLabelStyle;
         AnnotationCanvas.AnnotationCreated += (_, annotation) => viewModel.OnAnnotationCreated(annotation);
+        AnnotationCanvas.InteractionHintChanged += (_, text) => viewModel.Status.HintText = text;
         MiniMap.SetViewport(Viewport);
 
         _ = viewModel.InitializeAsync();
