@@ -19,7 +19,11 @@ public partial class MainWindow : Window, IEditorView
     public MainWindow()
     {
         InitializeComponent();
-        viewModel = new MainViewModel(new DialogService(this)) { Editor = this };
+        var toasts = new ToastsViewModel();
+        viewModel = new MainViewModel(new DialogService(this, toasts)) { Editor = this, Toasts = toasts };
+        var toastTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        toastTimer.Tick += (_, _) => toasts.Expire(DateTime.UtcNow);
+        toastTimer.Start();
         DataContext = viewModel;
         viewModel.CloseRequested += (_, _) => Close();
 
@@ -29,6 +33,11 @@ public partial class MainWindow : Window, IEditorView
         MiniMap.SetViewport(Viewport);
 
         _ = viewModel.InitializeAsync();
+    }
+
+    private void OnToastClose(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: Toast toast }) viewModel.Toasts.Dismiss(toast);
     }
 
     // ── Pure view input ──

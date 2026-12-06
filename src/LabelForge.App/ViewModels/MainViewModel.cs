@@ -66,6 +66,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Set by the window: canvas and viewport operations.</summary>
     public IEditorView? Editor { get; set; }
+    public ToastsViewModel Toasts { get; init; } = new();
 
     /// <summary>The window closes itself when this is raised.</summary>
     public event EventHandler? CloseRequested;

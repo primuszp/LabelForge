@@ -633,6 +633,39 @@
                     </TabControl>
                 </Grid>
             </Border>
+
+            <!-- ── Toasts: bottom-right, above the status bar ── -->
+            <ItemsControl Grid.Column="0" Grid.ColumnSpan="5" ItemsSource="{Binding Toasts.Items}"
+                          HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,12" Width="340">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border x:Name="ToastBorder" Margin="0,6,0,0" Padding="12,8,6,8" CornerRadius="6"
+                                Background="{StaticResource ElevatedBgBrush}" BorderBrush="{StaticResource AccentBlueBrush}"
+                                BorderThickness="4,1,1,1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <Button Grid.Column="1" Content="✕" Style="{StaticResource IconButtonStyle}" Margin="6,0,0,0"
+                                        VerticalAlignment="Top" ToolTip="{DynamicResource Toast.Close}"
+                                        AutomationProperties.Name="{DynamicResource Toast.Close}"
+                                        Click="OnToastClose"/>
+                            </Grid>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Kind}" Value="Warning">
+                                <Setter TargetName="ToastBorder" Property="BorderBrush" Value="{StaticResource WarningBrush}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Kind}" Value="Error">
+                                <Setter TargetName="ToastBorder" Property="BorderBrush" Value="{StaticResource DangerRedBrush}"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </Grid>
     </DockPanel>
 </Window>

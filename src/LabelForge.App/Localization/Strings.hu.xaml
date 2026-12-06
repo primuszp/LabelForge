@@ -24,6 +24,7 @@
     <sys:String x:Key="Format.ChooseTitle">Formátum választása</sys:String>
     <sys:String x:Key="Format.ChoosePrompt">A mappában több címkeformátum is van. Melyikkel dolgozol?</sys:String>
     <sys:String x:Key="Action.Cancel">Mégse</sys:String>
+    <sys:String x:Key="Toast.Close">Bezárás</sys:String>
     <sys:String x:Key="Workspace.Missing">A mappa nem található: {0}</sys:String>
     <sys:String x:Key="Action.OpenDataset">Adathalmaz megnyitása…</sys:String>
     <sys:String x:Key="Action.Import">Importálás…</sys:String>

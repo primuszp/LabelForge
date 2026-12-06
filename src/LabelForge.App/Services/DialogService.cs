@@ -1,20 +1,17 @@
 ﻿using System.Windows;
 using LabelForge.App.Dialogs;
+using LabelForge.App.ViewModels;
 using LabelForge.Core;
 using LabelForge.Persistence;
 using Microsoft.Win32;
 
 namespace LabelForge.App.Services;
 
-public sealed class DialogService(Window owner) : IDialogService
+public sealed class DialogService(Window owner, ToastsViewModel toasts) : IDialogService
 {
+    // Toasts have no title; decisions still go through AskYesNoCancel.
     public void ShowMessage(string text, string title = "LabelForge", MessageKind kind = MessageKind.Information) =>
-        MessageBox.Show(owner, text, title, MessageBoxButton.OK, kind switch
-        {
-            MessageKind.Warning => MessageBoxImage.Warning,
-            MessageKind.Error => MessageBoxImage.Error,
-            _ => MessageBoxImage.Information
-        });
+        toasts.Show(text, kind, DateTime.UtcNow);
 
     public bool? AskYesNoCancel(string text, string title = "LabelForge") =>
         MessageBox.Show(owner, text, title, MessageBoxButton.YesNoCancel, MessageBoxImage.Question) switch

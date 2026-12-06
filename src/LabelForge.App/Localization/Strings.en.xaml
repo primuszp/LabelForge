@@ -24,6 +24,7 @@
     <sys:String x:Key="Format.ChooseTitle">Choose format</sys:String>
     <sys:String x:Key="Format.ChoosePrompt">This folder holds several annotation formats. Which one do you work with?</sys:String>
     <sys:String x:Key="Action.Cancel">Cancel</sys:String>
+    <sys:String x:Key="Toast.Close">Close</sys:String>
     <sys:String x:Key="Workspace.Missing">Folder not found: {0}</sys:String>
     <sys:String x:Key="Action.OpenDataset">Open dataset…</sys:String>
     <sys:String x:Key="Action.Import">Import…</sys:String>
