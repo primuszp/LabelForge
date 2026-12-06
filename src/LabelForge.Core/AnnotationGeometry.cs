@@ -16,6 +16,7 @@ public static class AnnotationGeometry
                                     IsNearPolyline(polygon.Vertices, point, tolerance, true),
             LineShape line => IsNearPolyline(line.Vertices, point, tolerance, false),
             RotatedRectangleShape box => IsPointInPolygon(box.Points, point) || IsNearPolyline(box.Points, point, tolerance, true),
+            KeypointsShape keypoints => IsNearKeypoints(keypoints, point, tolerance),
             _ => false
         };
     }
@@ -38,6 +39,14 @@ public static class AnnotationGeometry
             case RotatedRectangleShape box:
                 box.CenterX += deltaX;
                 box.CenterY += deltaY;
+                break;
+            case KeypointsShape keypoints:
+                for (var i = 0; i < keypoints.Keypoints.Count; i++)
+                {
+                    var k = keypoints.Keypoints[i];
+                    if (k.Visibility != KeypointVisibility.Unlabeled)
+                        keypoints.Keypoints[i] = k with { Point = new Point2D(k.Point.X + deltaX, k.Point.Y + deltaY) };
+                }
                 break;
             case PolygonShape polygon:
                 for (var i = 0; i < polygon.Vertices.Count; i++)
@@ -79,6 +88,14 @@ public static class AnnotationGeometry
         }
 
         return close && DistanceToSegment(point, points[^1], points[0]) <= tolerance;
+    }
+
+    private static bool IsNearKeypoints(KeypointsShape shape, Point2D point, double tolerance)
+    {
+        bool Labeled(int i) => i < shape.Keypoints.Count && shape.Keypoints[i].Visibility != KeypointVisibility.Unlabeled;
+        if (shape.Points.Any(p => Distance(p, point) <= tolerance)) return true;
+        return shape.Edges.Any(e => Labeled(e.From) && Labeled(e.To)
+            && DistanceToSegment(point, shape.Keypoints[e.From].Point, shape.Keypoints[e.To].Point) <= tolerance);
     }
 
     private static bool IsInEllipse(EllipseShape ellipse, Point2D point, double tolerance)

@@ -11,7 +11,8 @@ public enum AnnotationShapeKind
     Polygon,
     Point,
     Line,
-    RotatedRectangle
+    RotatedRectangle,
+    Keypoints
 }
 
 public enum AnnotationWorkflowStatus { Pending, AiGenerated, Reviewed, Approved, Rejected }
@@ -204,6 +205,63 @@ public sealed class PointShape : AnnotationShape
     public override AnnotationShapeKind Kind => AnnotationShapeKind.Point;
 
     public override IReadOnlyList<Point2D> Points => [Point];
+}
+
+/// <summary>COCO visibility values: 0 not labeled, 1 occluded, 2 visible.</summary>
+public enum KeypointVisibility { Unlabeled = 0, Occluded = 1, Visible = 2 }
+
+public readonly record struct Keypoint(Point2D Point, KeypointVisibility Visibility);
+
+/// <summary>Per-class keypoint names and skeleton edges (0-based indices).</summary>
+public sealed record KeypointSchema(IReadOnlyList<string> Names, IReadOnlyList<(int From, int To)> Edges)
+{
+    /// <summary>Names comma-separated; edges like "1-2, 2-3", 1-based as the UI shows them. Bad edges are dropped.</summary>
+    public static KeypointSchema? Parse(string? names, string? edges)
+    {
+        var list = (names ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (list.Length == 0) return null;
+        var pairs = new List<(int, int)>();
+        foreach (var part in (edges ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            var ends = part.Split('-', StringSplitOptions.TrimEntries);
+            if (ends.Length == 2 && int.TryParse(ends[0], out var a) && int.TryParse(ends[1], out var b)
+                && a != b && a >= 1 && b >= 1 && a <= list.Length && b <= list.Length)
+                pairs.Add((a - 1, b - 1));
+        }
+        return new KeypointSchema(list, pairs);
+    }
+}
+
+/// <summary>Self-describing: carries its own names and edges, so a later schema edit never changes it.</summary>
+public sealed class KeypointsShape : AnnotationShape
+{
+    public List<string> Names { get; init; } = [];
+    public List<(int From, int To)> Edges { get; init; } = [];
+    public ObservableCollection<Keypoint> Keypoints { get; init; } = [];
+
+    public override AnnotationShapeKind Kind => AnnotationShapeKind.Keypoints;
+
+    public override IReadOnlyList<Point2D> Points =>
+        Keypoints.Where(k => k.Visibility != KeypointVisibility.Unlabeled).Select(k => k.Point).ToList();
+
+    public int NextUnlabeled
+    {
+        get
+        {
+            for (var i = 0; i < Keypoints.Count; i++)
+                if (Keypoints[i].Visibility == KeypointVisibility.Unlabeled) return i;
+            return -1;
+        }
+    }
+
+    public static KeypointsShape Create(KeypointSchema schema) => new()
+    {
+        Names = [.. schema.Names],
+        Edges = [.. schema.Edges],
+        Keypoints = new(schema.Names.Select(_ => new Keypoint(default, KeypointVisibility.Unlabeled)))
+    };
+
+    public KeypointsShape Clone() => new() { Names = [.. Names], Edges = [.. Edges], Keypoints = new(Keypoints) };
 }
 
 public sealed class LineShape : AnnotationShape
