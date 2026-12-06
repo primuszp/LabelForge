@@ -229,4 +229,12 @@ public sealed class YoloAnnotationStoreTests : IDisposable
         Assert.Equal(9, parts.Length);
         Assert.Equal("0", parts[0]);
     }
+
+    [Fact]
+    public void CanStore_Keypoints_IsFalse()
+    {
+        var document = new ImageDocument();
+        document.Annotations.Add(new Annotation { Label = "car", Shape = KeypointsShape.Create(KeypointSchema.Parse("a,b", null)!) });
+        Assert.False(store.CanStore(document));
+    }
 }

@@ -136,4 +136,40 @@ public sealed class LabelMeAnnotationStoreTests
         }
         finally { File.Delete(path); }
     }
+
+    [Fact]
+    public async Task Keypoints_RoundTrip()
+    {
+        var shape = KeypointsShape.Create(KeypointSchema.Parse("a,b,c", "1-2")!);
+        shape.Keypoints[0] = new(new(1, 2), KeypointVisibility.Visible);
+        shape.Keypoints[1] = new(new(3, 4), KeypointVisibility.Occluded);
+        var document = new ImageDocument { Image = new ImageInfo("sample.jpg", 10, 10) };
+        document.Annotations.Add(new Annotation { Label = "person", Shape = shape });
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
+        try
+        {
+            await new LabelMeAnnotationStore().SaveAsync(document, path);
+            var loaded = Assert.IsType<KeypointsShape>(Assert.Single((await new LabelMeAnnotationStore().LoadAsync(path)).Annotations).Shape);
+            Assert.Equal(["a", "b", "c"], loaded.Names);
+            Assert.Equal([(0, 1)], loaded.Edges);
+            Assert.Equal([KeypointVisibility.Visible, KeypointVisibility.Occluded, KeypointVisibility.Unlabeled], loaded.Keypoints.Select(k => k.Visibility));
+            Assert.Equal([new Point2D(1, 2), new Point2D(3, 4)], loaded.Points);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task Keypoints_MissingOptionalFields_Defaults()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(path, """{"shapes":[{"label":"p","shape_type":"keypoints","points":[[1,1],[2,2]]}],"imagePath":"s.jpg","imageWidth":1,"imageHeight":1}""");
+        try
+        {
+            var shape = Assert.IsType<KeypointsShape>(Assert.Single((await new LabelMeAnnotationStore().LoadAsync(path)).Annotations).Shape);
+            Assert.Equal(["1", "2"], shape.Names);
+            Assert.All(shape.Keypoints, k => Assert.Equal(KeypointVisibility.Visible, k.Visibility));
+            Assert.Empty(shape.Edges);
+        }
+        finally { File.Delete(path); }
+    }
 }

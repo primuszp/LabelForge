@@ -193,4 +193,12 @@ public sealed class HawkwoodAnnotationStoreTests : IDisposable
         document.Annotations[0].Label = "bark";
         Assert.True(new HawkwoodAnnotationStore().CanStore(document));
     }
+
+    [Fact]
+    public void CanStore_KeypointsWithHawkwoodLabel_IsFalse()
+    {
+        var document = new ImageDocument();
+        document.Annotations.Add(new Annotation { Label = "woodlog", Shape = KeypointsShape.Create(KeypointSchema.Parse("a,b", null)!) });
+        Assert.False(new HawkwoodAnnotationStore().CanStore(document));
+    }
 }

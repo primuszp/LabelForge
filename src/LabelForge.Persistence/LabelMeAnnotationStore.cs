@@ -97,6 +97,7 @@ public sealed class LabelMeAnnotationStore
             AnnotationShapeKind.Point => "point",
             AnnotationShapeKind.Line => "line",
             AnnotationShapeKind.RotatedRectangle => "rotation", // X-AnyLabeling: the 4 corners
+            AnnotationShapeKind.Keypoints => "keypoints",
             _ => "polygon"
         };
 
@@ -108,6 +109,7 @@ public sealed class LabelMeAnnotationStore
                 new() { r.X + r.Width, r.Y + r.Height }
             },
             EllipseShape e => e.ToPolygon().Select(p => new List<double> { p.X, p.Y }).ToList(),
+            KeypointsShape k => k.Keypoints.Select(p => new List<double> { p.Point.X, p.Point.Y }).ToList(),
             _ => annotation.Shape.Points.Select(p => new List<double> { p.X, p.Y }).ToList()
         };
 
@@ -120,8 +122,12 @@ public sealed class LabelMeAnnotationStore
             ? new Dictionary<string, string>(annotation.Attributes)
             : null;
 
+        var keypoints = annotation.Shape as KeypointsShape;
         return new LabelMeShapeDto
         {
+            Visibility = keypoints?.Keypoints.Select(k => (int)k.Visibility).ToList(),
+            KeypointNames = keypoints?.Names,
+            Skeleton = keypoints?.Edges.Select(e => new List<int> { e.From, e.To }).ToList(),
             Label = annotation.Label,
             ShapeType = shapeType,
             Points = points,
@@ -150,6 +156,7 @@ public sealed class LabelMeAnnotationStore
         {
             "rotation" when points.Count >= 4 => RotatedRectangleShape.FromCorners(points),
             "rectangle" when points.Count >= 2 => RectangleAround(points), // LabelMe writes 2 corners, X-AnyLabeling 4
+            "keypoints" => CreateKeypoints(points, dto),
             "point" when points.Count >= 1 => new PointShape { Point = points[0] },
             "line" => CreateLine(points),
             _ => CreatePolygon(points)
@@ -191,6 +198,18 @@ public sealed class LabelMeAnnotationStore
 
     private static RectangleShape RectangleAround(IReadOnlyList<Point2D> points) =>
         new(new Point2D(points.Min(p => p.X), points.Min(p => p.Y)), new Point2D(points.Max(p => p.X), points.Max(p => p.Y)));
+
+    private static KeypointsShape CreateKeypoints(List<Point2D> points, LabelMeShapeDto dto) => new()
+    {
+        Names = points.Select((_, i) => dto.KeypointNames?.ElementAtOrDefault(i) ?? (i + 1).ToString()).ToList(),
+        Edges = (dto.Skeleton ?? []).Where(e => e.Count == 2 && e[0] != e[1] && e.All(i => i >= 0 && i < points.Count))
+            .Select(e => (e[0], e[1])).ToList(),
+        Keypoints = new(points.Select((p, i) =>
+        {
+            var v = (KeypointVisibility)(dto.Visibility?.ElementAtOrDefault(i) ?? 2);
+            return Enum.IsDefined(v) ? new Keypoint(p, v) : new Keypoint(p, KeypointVisibility.Visible);
+        }))
+    };
 
     private static PolygonShape CreatePolygon(IEnumerable<Point2D> points)
     {
@@ -245,6 +264,9 @@ public sealed class LabelMeAnnotationStore
         public string? FillColor { get; set; }
         public Dictionary<string, object>? Flags { get; set; }
         public string? Mask { get; set; }
+        public List<int>? Visibility { get; set; }
+        public List<string>? KeypointNames { get; set; }
+        public List<List<int>>? Skeleton { get; set; }
         public double? Confidence { get; set; }
         public Dictionary<string, string>? Attributes { get; set; }
         public Guid? Id { get; set; }

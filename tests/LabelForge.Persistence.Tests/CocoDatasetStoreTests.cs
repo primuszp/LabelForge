@@ -129,4 +129,12 @@ public sealed class CocoDatasetStoreTests : IDisposable
         document.Annotations.Add(new Annotation { Shape = new RotatedRectangleShape { CenterX = 40, CenterY = 25, Width = 20, Height = 10, Angle = 30 } });
         Assert.False(new CocoDatasetStore().CanStore(document));
     }
+
+    [Fact]
+    public void CanStore_Keypoints_IsFalse()
+    {
+        var document = new ImageDocument();
+        document.Annotations.Add(new Annotation { Shape = KeypointsShape.Create(KeypointSchema.Parse("a,b", null)!) });
+        Assert.False(new CocoDatasetStore().CanStore(document));
+    }
 }

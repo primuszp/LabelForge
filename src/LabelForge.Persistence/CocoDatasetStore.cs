@@ -84,7 +84,7 @@ public sealed class CocoDatasetStore : IAnnotationStorePlugin, IDisposable
         && annotationsByImage.ContainsKey(image.Id);
 
     /// <summary>A rotated box would come back as a plain polygon, so it needs the fallback sidecar.</summary>
-    public bool CanStore(ImageDocument document) => !document.Annotations.Any(a => a.Shape is RotatedRectangleShape);
+    public bool CanStore(ImageDocument document) => !document.Annotations.Any(a => a.Shape is RotatedRectangleShape or KeypointsShape);
 
     public async Task<ImageDocument?> LoadAsync(string imagePath, CancellationToken cancellationToken = default)
     {
