@@ -35,6 +35,7 @@ public partial class MainWindow : Window, IEditorView
         viewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.IsShortcutSheetOpen) && viewModel.IsShortcutSheetOpen) LoadShortcutSheet();
+            if (e.PropertyName is nameof(MainViewModel.IsDatasetPanelVisible) or nameof(MainViewModel.IsInspectorVisible)) ApplyPanelColumns();
         };
         CommandPaletteView.Cancelled += (_, _) => viewModel.IsCommandPaletteOpen = false;
         CommandPaletteView.Chosen += (_, entry) =>
@@ -44,6 +45,7 @@ public partial class MainWindow : Window, IEditorView
             Dispatcher.BeginInvoke(DispatcherPriority.Input, entry.Execute);
         };
 
+        ApplyPanelColumns();
         _ = viewModel.InitializeAsync();
     }
 
@@ -112,6 +114,30 @@ public partial class MainWindow : Window, IEditorView
         if (e.Text != "?" || e.OriginalSource is TextBoxBase || viewModel.IsClassPickerOpen || viewModel.IsCommandPaletteOpen) return;
         viewModel.ToggleShortcutSheetCommand.Execute(null);
         e.Handled = true;
+    }
+
+    private GridLength datasetWidth = new(220), inspectorWidth = new(280);
+
+    /// <summary>A hidden panel gives its column (and its minimum width) to the canvas; showing it restores the last width.</summary>
+    private void ApplyPanelColumns()
+    {
+        Collapse(DatasetColumn, viewModel.IsDatasetPanelVisible, ref datasetWidth, 160);
+        Collapse(InspectorColumn, viewModel.IsInspectorVisible, ref inspectorWidth, 200);
+    }
+
+    private static void Collapse(ColumnDefinition column, bool visible, ref GridLength remembered, double minWidth)
+    {
+        if (visible)
+        {
+            column.MinWidth = minWidth;
+            column.Width = remembered;
+        }
+        else if (column.Width.Value > 0)
+        {
+            remembered = column.Width;
+            column.MinWidth = 0;
+            column.Width = new GridLength(0);
+        }
     }
 
     private void ShortcutSheetOnMouseDown(object sender, MouseButtonEventArgs e) => viewModel.IsShortcutSheetOpen = false;

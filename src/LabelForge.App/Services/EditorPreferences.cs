@@ -11,6 +11,8 @@ public sealed class EditorPreferences
 
     public bool ResetToolAfterDraw { get; set; }
     public bool AskClassAfterDraw { get; set; }
+    public bool ShowDatasetPanel { get; set; } = true;
+    public bool ShowInspector { get; set; } = true;
 
     /// <summary>Missing or unreadable file means defaults.</summary>
     public static EditorPreferences Load(string path)

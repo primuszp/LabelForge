@@ -62,6 +62,8 @@ public sealed partial class MainViewModel : ObservableObject
         var preferences = EditorPreferences.Load(EditorPreferences.DefaultPath);
         resetToolAfterDraw = preferences.ResetToolAfterDraw;
         askClassAfterDraw = preferences.AskClassAfterDraw;
+        isDatasetPanelVisible = preferences.ShowDatasetPanel;
+        isInspectorVisible = preferences.ShowInspector;
     }
 
     /// <summary>Set by the window: canvas and viewport operations.</summary>
@@ -1012,12 +1014,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnResetToolAfterDrawChanged(bool value) => SavePreferences();
     partial void OnAskClassAfterDrawChanged(bool value) => SavePreferences();
+    partial void OnIsDatasetPanelVisibleChanged(bool value) => SavePreferences();
+    partial void OnIsInspectorVisibleChanged(bool value) => SavePreferences();
 
     private void SavePreferences()
     {
         try
         {
-            new EditorPreferences { ResetToolAfterDraw = ResetToolAfterDraw, AskClassAfterDraw = AskClassAfterDraw }.Save(EditorPreferences.DefaultPath);
+            new EditorPreferences
+            {
+                ResetToolAfterDraw = ResetToolAfterDraw, AskClassAfterDraw = AskClassAfterDraw,
+                ShowDatasetPanel = IsDatasetPanelVisible, ShowInspector = IsInspectorVisible
+            }.Save(EditorPreferences.DefaultPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

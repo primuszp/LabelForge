@@ -37,6 +37,8 @@
         <KeyBinding Key="O" Modifiers="Control+Shift" Command="{Binding OpenFolderCommand}"/>
         <KeyBinding Key="P" Modifiers="Control+Shift" Command="{Binding SaveProjectCommand}"/>
         <KeyBinding Key="K" Modifiers="Control" Command="{Binding OpenCommandPaletteCommand}"/>
+        <KeyBinding Key="B" Modifiers="Control" Command="{Binding ToggleDatasetPanelCommand}"/>
+        <KeyBinding Key="I" Modifiers="Control" Command="{Binding ToggleInspectorCommand}"/>
         <KeyBinding Key="D1" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Pending}"/>
         <KeyBinding Key="D2" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Reviewed}"/>
         <KeyBinding Key="D3" Modifiers="Alt" Command="{Binding SetReviewStatusCommand}" CommandParameter="{x:Static core:AnnotationWorkflowStatus.Approved}"/>
@@ -129,8 +131,8 @@
                 <MenuItem Header="{DynamicResource Action.Fit}" InputGestureText="F" Command="{Binding FitCommand}"/>
                 <MenuItem Header="{DynamicResource Action.Zoom100}" InputGestureText="0" Command="{Binding ResetZoomCommand}"/>
                 <Separator/>
-                <MenuItem Header="{DynamicResource Action.ToggleDataset}" Command="{Binding ToggleDatasetPanelCommand}"/>
-                <MenuItem Header="{DynamicResource Action.ToggleInspector}" Command="{Binding ToggleInspectorCommand}"/>
+                <MenuItem Header="{DynamicResource Action.ToggleDataset}" InputGestureText="Ctrl+B" Command="{Binding ToggleDatasetPanelCommand}"/>
+                <MenuItem Header="{DynamicResource Action.ToggleInspector}" InputGestureText="Ctrl+I" Command="{Binding ToggleInspectorCommand}"/>
                 <MenuItem Header="{DynamicResource Action.ToggleMinimap}" Command="{Binding ToggleMiniMapCommand}"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource Menu.ResetToolAfterDraw}" IsCheckable="True" IsChecked="{Binding ResetToolAfterDraw}"/>
@@ -195,7 +197,8 @@
                 <!-- Tool buttons -->
                 <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Select}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Select}}">
+                             IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Select}}">
+                             <RadioButton.ToolTip><TextBlock><Run Text="{DynamicResource Tool.Select}"/><Run Text="   V" Foreground="{StaticResource TextMutedBrush}"/></TextBlock></RadioButton.ToolTip>
                     <Path Data="M4,2 L4,14 L7,11 L9,15 L11,14 L9,10 L13,10 Z"
                           Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                           Stretch="Uniform" Width="14" Height="14"/>
@@ -203,7 +206,8 @@
 
                 <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Rectangle}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Rectangle}}">
+                             IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Rectangle}}">
+                             <RadioButton.ToolTip><TextBlock><Run Text="{DynamicResource Tool.Rectangle}"/><Run Text="   R" Foreground="{StaticResource TextMutedBrush}"/></TextBlock></RadioButton.ToolTip>
                     <Path Data="M1,3 H15 V13 H1 Z"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
@@ -212,7 +216,8 @@
 
                 <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.RotatedRectangle}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.RotatedRectangle}}">
+                             IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.RotatedRectangle}}">
+                             <RadioButton.ToolTip><TextBlock><Run Text="{DynamicResource Tool.RotatedRectangle}"/><Run Text="   T" Foreground="{StaticResource TextMutedBrush}"/></TextBlock></RadioButton.ToolTip>
                     <Path Data="M5,1 L15,6 L11,15 L1,10 Z"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
@@ -221,7 +226,8 @@
 
                 <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Keypoints}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Keypoints}}">
+                             IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Keypoints}}">
+                             <RadioButton.ToolTip><TextBlock><Run Text="{DynamicResource Tool.Keypoints}"/><Run Text="   K" Foreground="{StaticResource TextMutedBrush}"/></TextBlock></RadioButton.ToolTip>
                     <Path Data="M8,2 L8,8 M8,8 L3,14 M8,8 L13,14 M3,6 L13,6 M7,1 A1,1 0 1 1 9,1 A1,1 0 1 1 7,1"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
@@ -230,7 +236,8 @@
 
                 <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Brush}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Brush}}">
+                             IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Brush}}">
+                             <RadioButton.ToolTip><TextBlock><Run Text="{DynamicResource Tool.Brush}"/><Run Text="   M" Foreground="{StaticResource TextMutedBrush}"/></TextBlock></RadioButton.ToolTip>
                     <Path Data="M14,1 L6,9 M6,9 C3,9 2,11 2,15 C6,15 8,13 7,10"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
@@ -239,7 +246,8 @@
 
                 <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Eraser}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Eraser}}">
+                             IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Eraser}}">
+                             <RadioButton.ToolTip><TextBlock><Run Text="{DynamicResource Tool.Eraser}"/><Run Text="   Shift+M" Foreground="{StaticResource TextMutedBrush}"/></TextBlock></RadioButton.ToolTip>
                     <Path Data="M9,2 L15,8 L8,15 L4,15 L1,12 Z M5,6 L11,12 M4,15 L15,15"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
@@ -248,7 +256,8 @@
 
                 <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Ellipse}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Circle}}">
+                             IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Circle}}">
+                             <RadioButton.ToolTip><TextBlock><Run Text="{DynamicResource Tool.Ellipse}"/><Run Text="   E" Foreground="{StaticResource TextMutedBrush}"/></TextBlock></RadioButton.ToolTip>
                     <Path Data="M8,2 A6,5 0 1,0 8.001,2 Z"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
@@ -257,7 +266,8 @@
 
                 <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Polygon}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Polygon}}">
+                             IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Polygon}}">
+                             <RadioButton.ToolTip><TextBlock><Run Text="{DynamicResource Tool.Polygon}"/><Run Text="   P" Foreground="{StaticResource TextMutedBrush}"/></TextBlock></RadioButton.ToolTip>
                     <Path Data="M8,1 L14,5 L12,13 L4,13 L2,5 Z"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
@@ -265,7 +275,8 @@
                 </RadioButton>
 
                 <RadioButton Style="{StaticResource ToolButtonStyle}"
-                             GroupName="Tools" ToolTip="{DynamicResource Tool.FreehandPolygon}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.FreehandPolygon}}">
+                             GroupName="Tools" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.FreehandPolygon}}">
+                             <RadioButton.ToolTip><TextBlock><Run Text="{DynamicResource Tool.FreehandPolygon}"/><Run Text="   B" Foreground="{StaticResource TextMutedBrush}"/></TextBlock></RadioButton.ToolTip>
                     <Path Data="M2,12 C4,2 7,14 10,5 C11,2 13,3 14,2"
                           Fill="Transparent" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                           StrokeThickness="1.5" Stretch="Uniform" Width="14" Height="14"/>
@@ -273,7 +284,8 @@
 
                 <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Polyline}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Polyline}}">
+                             IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Polyline}}">
+                             <RadioButton.ToolTip><TextBlock><Run Text="{DynamicResource Tool.Polyline}"/><Run Text="   L" Foreground="{StaticResource TextMutedBrush}"/></TextBlock></RadioButton.ToolTip>
                     <Path Data="M2,12 L5,6 L9,10 L13,4"
                           Fill="Transparent"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
@@ -284,7 +296,8 @@
 
                 <RadioButton Style="{StaticResource ToolButtonStyle}"
                              GroupName="Tools"
-                             ToolTip="{DynamicResource Tool.Point}" IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Point}}">
+                             IsChecked="{Binding ActiveTool, Converter={StaticResource IsEqual}, ConverterParameter={x:Static tools:AnnotationTool.Point}}">
+                             <RadioButton.ToolTip><TextBlock><Run Text="{DynamicResource Tool.Point}"/><Run Text="   O" Foreground="{StaticResource TextMutedBrush}"/></TextBlock></RadioButton.ToolTip>
                     <Ellipse Width="7" Height="7"
                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                 </RadioButton>

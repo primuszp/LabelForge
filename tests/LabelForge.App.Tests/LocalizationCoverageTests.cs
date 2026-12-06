@@ -69,7 +69,7 @@ public class LocalizationCoverageTests
             .Where(l => !l.File.StartsWith("Localization"))
             .SelectMany(l => Regex.Matches(l.Text, @"(?<![\w.])(Text|Content|ToolTip|Header|Title)=""([^""]*)""")
                 .Select(m => (l.File, l.Line, Value: m.Groups[2].Value)))
-            .Where(h => !h.Value.StartsWith('{') && !IsSymbolsOnly(h.Value) && !Allowed.Contains(h.Value))
+            .Where(h => !h.Value.StartsWith('{') && !IsSymbolsOnly(h.Value) && !IsKeyGesture(h.Value) && !Allowed.Contains(h.Value))
             .Select(h => $"{h.File}:{h.Line}: {h.Value}")
             .ToList();
         Assert.True(hits.Count == 0, $"{hits.Count} hardcoded:{Environment.NewLine}" + string.Join(Environment.NewLine, hits));
@@ -86,4 +86,7 @@ public class LocalizationCoverageTests
     }
 
     private static bool IsSymbolsOnly(string value) => Regex.IsMatch(value, @"^[\p{P}\p{S}\p{N}\s]*$");
+
+    // A key name such as "R" or "Shift+M" reads the same in every language.
+    private static bool IsKeyGesture(string value) => Regex.IsMatch(value, @"^\s*((Ctrl|Shift|Alt)\+)*([A-Z0-9]|F\d{1,2})\s*$");
 }
