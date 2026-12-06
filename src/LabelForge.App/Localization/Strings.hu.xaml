@@ -25,6 +25,8 @@
     <sys:String x:Key="Format.ChoosePrompt">A mappában több címkeformátum is van. Melyikkel dolgozol?</sys:String>
     <sys:String x:Key="Action.Cancel">Mégse</sys:String>
     <sys:String x:Key="Workspace.Missing">A mappa nem található: {0}</sys:String>
+    <sys:String x:Key="Labels.Keypoints">Kulcspontok (vesszővel)</sys:String>
+    <sys:String x:Key="Labels.Skeleton">Élek (pl. 1-2, 2-3)</sys:String>
     <sys:String x:Key="Tool.RotatedRectangle">Forgatott doboz</sys:String>
     <sys:String x:Key="Export.YoloPose">YOLO-pose (kulcspontok)</sys:String>
     <sys:String x:Key="Export.YoloObb">YOLO OBB  (.txt – forgatott dobozok sarkai)</sys:String>

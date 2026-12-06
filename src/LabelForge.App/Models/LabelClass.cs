@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace LabelForge.App.Models;
@@ -12,6 +12,8 @@ public sealed class LabelClass : INotifyPropertyChanged
     private double fillOpacity = 0.22;
     private double strokeThickness = 2.0;
     private bool isVisible = true;
+    private string keypoints = "";
+    private string skeleton = "";
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -58,6 +60,29 @@ public sealed class LabelClass : INotifyPropertyChanged
     {
         get => isVisible;
         set { isVisible = value; OnPropertyChanged(); }
+    }
+
+    /// <summary>Keypoint names, comma-separated; empty = the class has no keypoint schema.</summary>
+    public string Keypoints
+    {
+        get => keypoints;
+        set { keypoints = value ?? ""; OnSchemaChanged(); }
+    }
+
+    /// <summary>Skeleton edges like "1-2, 2-3" (1-based).</summary>
+    public string Skeleton
+    {
+        get => skeleton;
+        set { skeleton = value ?? ""; OnSchemaChanged(); }
+    }
+
+    public Core.KeypointSchema? KeypointSchema { get; private set; }
+
+    private void OnSchemaChanged([CallerMemberName] string? propertyName = null)
+    {
+        KeypointSchema = Core.KeypointSchema.Parse(keypoints, skeleton);
+        OnPropertyChanged(propertyName);
+        OnPropertyChanged(nameof(KeypointSchema));
     }
 
     public override string ToString() => Name;

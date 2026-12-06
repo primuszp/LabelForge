@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LabelForge.App.Models;
@@ -61,7 +61,9 @@ public sealed class ProjectService
             HotKey = c.HotKey,
             FillOpacity = c.FillOpacity,
             StrokeThickness = c.StrokeThickness,
-            IsVisible = c.IsVisible
+            IsVisible = c.IsVisible,
+            Keypoints = c.Keypoints,
+            Skeleton = c.Skeleton
         }).ToList();
 
         await using var stream = File.Create(path);
@@ -80,6 +82,8 @@ public sealed class ProjectService
             cls.FillOpacity = lc.FillOpacity;
             cls.StrokeThickness = lc.StrokeThickness;
             cls.IsVisible = lc.IsVisible;
+            cls.Keypoints = lc.Keypoints ?? "";
+            cls.Skeleton = lc.Skeleton ?? "";
         }
     }
 

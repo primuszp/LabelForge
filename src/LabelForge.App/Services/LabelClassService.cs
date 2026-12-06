@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
 using LabelForge.App.Models;
@@ -109,7 +109,9 @@ public sealed class LabelClassService
                     HotKey = dto.HotKey,
                     FillOpacity = dto.FillOpacity,
                     StrokeThickness = dto.StrokeThickness,
-                    IsVisible = dto.IsVisible
+                    IsVisible = dto.IsVisible,
+                    Keypoints = dto.Keypoints ?? "",
+                    Skeleton = dto.Skeleton ?? ""
                 });
             }
 
@@ -124,7 +126,7 @@ public sealed class LabelClassService
     public async Task SaveAsync()
     {
         Directory.CreateDirectory(SettingsFolder);
-        var dtos = Classes.Select(c => new LabelClassDto(c.Name, c.ColorHex, c.HotKey, c.FillOpacity, c.StrokeThickness, c.IsVisible)).ToList();
+        var dtos = Classes.Select(c => new LabelClassDto(c.Name, c.ColorHex, c.HotKey, c.FillOpacity, c.StrokeThickness, c.IsVisible, c.Keypoints, c.Skeleton)).ToList();
         await using var stream = File.Create(SettingsFile);
         await JsonSerializer.SerializeAsync(stream, dtos, new JsonSerializerOptions { WriteIndented = true });
     }
@@ -153,5 +155,7 @@ public sealed class LabelClassService
         int HotKey,
         double FillOpacity = 0.22,
         double StrokeThickness = 2.0,
-        bool IsVisible = true);
+        bool IsVisible = true,
+        string? Keypoints = null,
+        string? Skeleton = null);
 }

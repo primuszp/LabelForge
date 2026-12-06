@@ -155,7 +155,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             FillOpacity = label.FillOpacity,
             StrokeThickness = label.StrokeThickness,
-            CategoryVisible = label.IsVisible
+            CategoryVisible = label.IsVisible,
+            Keypoints = label.KeypointSchema
         };
     }
 

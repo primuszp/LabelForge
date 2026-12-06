@@ -1,4 +1,4 @@
-namespace LabelForge.App.Models;
+﻿namespace LabelForge.App.Models;
 
 public sealed class ProjectFile
 {
@@ -17,4 +17,6 @@ public sealed class ProjectLabelClass
     public double FillOpacity { get; set; } = 0.22;
     public double StrokeThickness { get; set; } = 2.0;
     public bool IsVisible { get; set; } = true;
+    public string? Keypoints { get; set; }
+    public string? Skeleton { get; set; }
 }

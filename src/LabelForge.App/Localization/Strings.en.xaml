@@ -25,6 +25,8 @@
     <sys:String x:Key="Format.ChoosePrompt">This folder holds several annotation formats. Which one do you work with?</sys:String>
     <sys:String x:Key="Action.Cancel">Cancel</sys:String>
     <sys:String x:Key="Workspace.Missing">Folder not found: {0}</sys:String>
+    <sys:String x:Key="Labels.Keypoints">Keypoints (comma-separated)</sys:String>
+    <sys:String x:Key="Labels.Skeleton">Edges (e.g. 1-2, 2-3)</sys:String>
     <sys:String x:Key="Tool.RotatedRectangle">Rotated box</sys:String>
     <sys:String x:Key="Export.YoloPose">YOLO-pose (keypoints)</sys:String>
     <sys:String x:Key="Export.YoloObb">YOLO OBB  (.txt – rotated box corners)</sys:String>
