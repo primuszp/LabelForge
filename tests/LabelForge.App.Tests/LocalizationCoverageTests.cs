@@ -85,6 +85,21 @@ public class LocalizationCoverageTests
         Assert.True(hits.Count == 0, $"{hits.Count} literal:{Environment.NewLine}" + string.Join(Environment.NewLine, hits));
     }
 
+    [Fact]
+    public void CSharp_ShowMessageArgumentsHaveNoLiteralText()
+    {
+        var hits = SourceFiles("*.cs").SelectMany(file =>
+        {
+            var code = File.ReadAllText(file);
+            return Regex.Matches(code, @"\b(?:ShowMessage|AskYesNoCancel)\((?<args>[^;]*)\);")
+                .Select(m => Regex.Replace(m.Groups["args"].Value, @"Localize\(""[^""]*"",\s*""[^""]*""\)", ""))
+                .SelectMany(args => Regex.Matches(args, @"\$?""(?<text>[^""]*)""").Select(l => l.Groups["text"].Value))
+                .Where(text => Regex.IsMatch(text, @"\p{L}{3}") && text != "LabelForge")
+                .Select(text => $"{Path.GetRelativePath(App, file)}: {text}");
+        }).ToList();
+        Assert.True(hits.Count == 0, $"{hits.Count} literal:{Environment.NewLine}" + string.Join(Environment.NewLine, hits));
+    }
+
     private static bool IsSymbolsOnly(string value) => Regex.IsMatch(value, @"^[\p{P}\p{S}\p{N}\s]*$");
 
     // A key name such as "R" or "Shift+M" reads the same in every language.

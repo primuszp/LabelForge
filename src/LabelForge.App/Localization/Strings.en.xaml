@@ -57,6 +57,9 @@
     <sys:String x:Key="Help.CtrlClick">Ctrl+click</sys:String>
     <sys:String x:Key="Help.ShiftWheel">Shift+wheel</sys:String>
     <sys:String x:Key="Help.SpaceDrag">Space+drag</sys:String>
+    <sys:String x:Key="Message.DatasetIndexMissing">The dataset index was not created.</sys:String>
+    <sys:String x:Key="Message.AiNoResult">The model ran but found no objects at the current thresholds.</sys:String>
+    <sys:String x:Key="Message.AiUnmapped">The model found {0} objects, but {1} labels are not mapped to project labels.</sys:String>
     <sys:String x:Key="Workspace.Missing">Folder not found: {0}</sys:String>
     <sys:String x:Key="Action.OpenDataset">Open dataset…</sys:String>
     <sys:String x:Key="Action.Import">Import…</sys:String>

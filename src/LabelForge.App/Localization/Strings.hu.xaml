@@ -57,6 +57,9 @@
     <sys:String x:Key="Help.CtrlClick">Ctrl+kattintás</sys:String>
     <sys:String x:Key="Help.ShiftWheel">Shift+görgő</sys:String>
     <sys:String x:Key="Help.SpaceDrag">Szóköz+húzás</sys:String>
+    <sys:String x:Key="Message.DatasetIndexMissing">Az adathalmaz indexe nem jött létre.</sys:String>
+    <sys:String x:Key="Message.AiNoResult">A modell lefutott, de a jelenlegi küszöbökkel nem talált objektumot.</sys:String>
+    <sys:String x:Key="Message.AiUnmapped">A modell {0} objektumot talált, de {1} címke nincs projektcímkéhez rendelve.</sys:String>
     <sys:String x:Key="Workspace.Missing">A mappa nem található: {0}</sys:String>
     <sys:String x:Key="Action.OpenDataset">Adathalmaz megnyitása…</sys:String>
     <sys:String x:Key="Action.Import">Importálás…</sys:String>

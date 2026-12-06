@@ -13,7 +13,7 @@
                            VerticalAlignment="Center" IsHitTestVisible="False" FontSize="13"
                            Foreground="{StaticResource TextMutedBrush}"/>
             </Grid>
-            <ListBox x:Name="List" Margin="0,6,0,0" MaxHeight="360" MouseDoubleClick="OnMouseDoubleClick">
+            <ListBox x:Name="List" Focusable="False" Margin="0,6,0,0" MaxHeight="360" MouseDoubleClick="OnMouseDoubleClick">
                 <ListBox.ItemTemplate>
                     <DataTemplate DataType="{x:Type services:PaletteEntry}">
                         <DockPanel>

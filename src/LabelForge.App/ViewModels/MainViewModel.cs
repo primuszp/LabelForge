@@ -369,13 +369,13 @@ public sealed partial class MainViewModel : ObservableObject
             labelService.ReplaceWith(store.CategoryNames);
             Labels.RefreshCounts([]);
             Labels.SyncFromService();
-            if (store.Index is null) throw new InvalidOperationException("A dataset index nem jott letre.");
+            if (store.Index is null) throw new InvalidOperationException(Localize("Message.DatasetIndexMissing", "The dataset index was not created."));
             await Dataset.LoadIndexedDatasetAsync(path, store.Index);
             return true;
         }
         catch (Exception exception)
         {
-            dialogs.ShowMessage(exception.Message, "COCO dataset", MessageKind.Error);
+            dialogs.ShowMessage(exception.Message, kind: MessageKind.Error);
             return false;
         }
     }
@@ -965,8 +965,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (addedCount > 0) return;
         dialogs.ShowMessage(resultCount == 0
-            ? "A modell lefutott, de a jelenlegi kuszobokkel nem talalt objektumot."
-            : $"A modell {resultCount} objektumot talalt, de {unmappedCount} cimke nincs projektcimkehez rendelve.", "AI eredmeny");
+            ? Localize("Message.AiNoResult", "The model ran but found no objects at the current thresholds.")
+            : string.Format(Localize("Message.AiUnmapped", "The model found {0} objects, but {1} labels are not mapped to project labels."), resultCount, unmappedCount));
     }
 
     [RelayCommand]
