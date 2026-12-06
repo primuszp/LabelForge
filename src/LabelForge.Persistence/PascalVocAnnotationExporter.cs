@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Xml;
 using LabelForge.Core;
 
@@ -51,7 +51,7 @@ public sealed class PascalVocAnnotationExporter : IAnnotationExporter
 
         writer.WriteElementString("segmented", "0");
 
-        foreach (var annotation in document.Annotations.Where(a => a.IsVisible))
+        foreach (var annotation in document.Annotations.Where(a => a.IsVisible && a.Shape is not KeypointsShape))
         {
             var pts = annotation.Shape.Points;
             if (!pts.Any()) continue;

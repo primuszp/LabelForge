@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using LabelForge.Core;
 
@@ -35,11 +35,16 @@ public sealed class CocoAnnotationExporter : IAnnotationExporter
 
     private static CocoDocument BuildCoco(IReadOnlyList<ImageDocument> documents, IReadOnlyList<string> orderedLabels)
     {
+        // A category takes the names and edges of its first keypoints shape; COCO allows one schema per category.
+        var schemas = documents.SelectMany(d => d.Annotations).Where(a => a.Shape is KeypointsShape)
+            .GroupBy(a => a.Label).ToDictionary(g => g.Key, g => (KeypointsShape)g.First().Shape);
         var categories = orderedLabels.Select((name, i) => new CocoCategory
         {
             Id = i + 1,
             Name = name,
-            SuperCategory = "object"
+            SuperCategory = "object",
+            Keypoints = schemas.GetValueOrDefault(name)?.Names,
+            Skeleton = schemas.GetValueOrDefault(name)?.Edges.Select(e => new List<int> { e.From + 1, e.To + 1 }).ToList()
         }).ToList();
 
         var images = new List<CocoImage>();
@@ -67,6 +72,7 @@ public sealed class CocoAnnotationExporter : IAnnotationExporter
 
                 var bbox = GetBbox(annotation);
                 var segmentation = GetSegmentation(annotation);
+                var keypoints = annotation.Shape as KeypointsShape;
 
                 annotations.Add(new CocoAnnotation
                 {
@@ -76,6 +82,10 @@ public sealed class CocoAnnotationExporter : IAnnotationExporter
                     BBox = bbox,
                     Area = segmentation.Count == 0 ? bbox[2] * bbox[3] : Math.Round(Math.Abs(ShoelaceArea(segmentation[0])), 2),
                     Segmentation = segmentation,
+                    Keypoints = keypoints?.Keypoints.SelectMany(k => k.Visibility == KeypointVisibility.Unlabeled
+                        ? new double[] { 0, 0, 0 }
+                        : [Math.Round(k.Point.X, 2), Math.Round(k.Point.Y, 2), (int)k.Visibility]).ToList(),
+                    NumKeypoints = keypoints?.Points.Count,
                     IsCrowd = 0
                 });
             }
@@ -107,7 +117,7 @@ public sealed class CocoAnnotationExporter : IAnnotationExporter
         var points = annotation.Shape switch
         {
             EllipseShape e => e.ToPolygon(),
-            LineShape or PointShape => [],
+            LineShape or PointShape or KeypointsShape => [],
             var shape => shape.Points
         };
         return points.Count < 3 ? [] : [points.SelectMany(p => new[] { Math.Round(p.X, 2), Math.Round(p.Y, 2) }).ToList()];
@@ -156,6 +166,8 @@ public sealed class CocoAnnotationExporter : IAnnotationExporter
         [JsonPropertyName("bbox")]        public List<double> BBox { get; init; } = [];
         [JsonPropertyName("area")]        public double Area { get; init; }
         [JsonPropertyName("iscrowd")]     public int IsCrowd { get; init; }
+        [JsonPropertyName("keypoints")]   public List<double>? Keypoints { get; init; }
+        [JsonPropertyName("num_keypoints")] public int? NumKeypoints { get; init; }
     }
 
     private sealed class CocoCategory
@@ -163,5 +175,7 @@ public sealed class CocoAnnotationExporter : IAnnotationExporter
         [JsonPropertyName("id")]            public int Id { get; init; }
         [JsonPropertyName("name")]          public string Name { get; init; } = string.Empty;
         [JsonPropertyName("supercategory")] public string SuperCategory { get; init; } = "object";
+        [JsonPropertyName("keypoints")]     public List<string>? Keypoints { get; init; }
+        [JsonPropertyName("skeleton")]      public List<List<int>>? Skeleton { get; init; }
     }
 }

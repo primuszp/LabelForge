@@ -1,4 +1,4 @@
-using LabelForge.Core;
+﻿using LabelForge.Core;
 
 namespace LabelForge.Persistence;
 
@@ -23,7 +23,7 @@ public sealed class YoloAnnotationExporter : IAnnotationExporter
             Path.GetFileNameWithoutExtension(document.Image.FilePath) + ".txt");
 
         var lines = new List<string>();
-        foreach (var annotation in document.Annotations.Where(a => a.IsVisible))
+        foreach (var annotation in document.Annotations.Where(a => a.IsVisible && a.Shape is not KeypointsShape)) // keypoints have no box: YOLO-pose export
         {
             var classId = orderedLabels.ToList().IndexOf(annotation.Label);
             if (classId < 0)

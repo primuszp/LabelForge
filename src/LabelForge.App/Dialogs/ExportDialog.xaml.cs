@@ -79,6 +79,11 @@ public partial class ExportDialog : Window
                 var exporter = new YoloObbAnnotationExporter();
                 foreach (var doc in docs) await exporter.ExportAsync(doc, outputFolder, orderedLabels);
             }
+            else if (YoloPoseRadio.IsChecked == true)
+            {
+                var exporter = new YoloPoseAnnotationExporter();
+                foreach (var doc in docs) await exporter.ExportAsync(doc, outputFolder, orderedLabels);
+            }
             else if (YoloClsRadio.IsChecked == true)
             {
                 await new YoloClassificationExporter().ExportAsync(docs, outputFolder);

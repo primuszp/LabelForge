@@ -64,6 +64,11 @@
                              Foreground="{StaticResource TextPrimaryBrush}"
                              FontSize="12"
                              Margin="0,0,0,6"/>
+                <RadioButton x:Name="YoloPoseRadio"
+                             Content="{DynamicResource Export.YoloPose}"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             FontSize="12"
+                             Margin="0,0,0,6"/>
                 <RadioButton x:Name="YoloClsRadio"
                              Content="{DynamicResource Export.YoloCls}"
                              Foreground="{StaticResource TextPrimaryBrush}"
