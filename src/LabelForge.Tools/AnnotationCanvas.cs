@@ -19,6 +19,8 @@ public sealed class AnnotationCanvas : Canvas
     private bool isDraggingSelection;
     private bool isPolylineDrawing;
     private bool isPolygonDrawing;
+    private bool isKeypointDrawing;
+    private int keypointCursor;
     private Annotation? hoveredAnnotation;
     private Annotation? handleAnnotation;
     private int handleIndex = -1;
@@ -119,13 +121,14 @@ public sealed class AnnotationCanvas : Canvas
     private static void OnActiveToolChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var canvas = (AnnotationCanvas)d;
-        if (canvas.isPolylineDrawing || canvas.isPolygonDrawing)
+        if (canvas.isPolylineDrawing || canvas.isPolygonDrawing || canvas.isKeypointDrawing)
         {
             // Tool switched externally while drawing — cancel the in-progress polyline
             if (canvas.activeAnnotation is not null)
                 canvas.Document?.Annotations.Remove(canvas.activeAnnotation);
             canvas.isPolylineDrawing = false;
             canvas.isPolygonDrawing = false;
+            canvas.isKeypointDrawing = false;
             canvas.activeAnnotation = null;
             canvas.ReleaseMouseCapture();
             canvas.InvalidateVisual();
@@ -363,6 +366,7 @@ public sealed class AnnotationCanvas : Canvas
         canvas.activeAnnotation = null;
         canvas.isPolylineDrawing = false;
         canvas.isPolygonDrawing = false;
+        canvas.isKeypointDrawing = false;
         canvas.hoveredAnnotation = null;
         canvas.InvalidateVisual();
     }
@@ -406,6 +410,17 @@ public sealed class AnnotationCanvas : Canvas
                 OpenContextMenu();
             }
             e.Handled = true;
+            return;
+        }
+
+        if (!isKeypointDrawing && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)
+            && HitTestHandle(point) is { Annotation.Shape: KeypointsShape toggled, HandleIndex: var toggledIndex })
+        {
+            SaveUndoState();
+            var k = toggled.Keypoints[toggledIndex];
+            toggled.Keypoints[toggledIndex] = k with { Visibility = k.Visibility == KeypointVisibility.Visible ? KeypointVisibility.Occluded : KeypointVisibility.Visible };
+            Document.IsDirty = true;
+            InvalidateVisual();
             return;
         }
 
@@ -460,7 +475,7 @@ public sealed class AnnotationCanvas : Canvas
         // In any drawing tool: if user clicks on a handle of a selected annotation → hijack to select+move
         // Skip this when actively drawing (isPolylineDrawing) because the preview vertex sits exactly
         // under the cursor and would always be detected as a handle hit, cancelling the in-progress draw.
-        if (!isPolylineDrawing && !isPolygonDrawing)
+        if (!isPolylineDrawing && !isPolygonDrawing && !isKeypointDrawing)
         {
             var handleHit = HitTestHandle(point);
             if (handleHit is not null)
@@ -562,6 +577,12 @@ public sealed class AnnotationCanvas : Canvas
                 InvalidateVisual();
             }
 
+            return;
+        }
+
+        if (ActiveTool == AnnotationTool.Keypoints)
+        {
+            PlaceKeypoint(point, Keyboard.Modifiers.HasFlag(ModifierKeys.Control) ? KeypointVisibility.Occluded : KeypointVisibility.Visible);
             return;
         }
 
@@ -782,12 +803,14 @@ public sealed class AnnotationCanvas : Canvas
         }
         else if (e.Key == Key.Escape)
         {
-            if (isPolylineDrawing || isPolygonDrawing)
+            if (isPolylineDrawing || isPolygonDrawing || isKeypointDrawing)
             {
                 if (activeAnnotation is not null)
                     Document?.Annotations.Remove(activeAnnotation);
                 isPolylineDrawing = false;
                 isPolygonDrawing = false;
+                isKeypointDrawing = false;
+                InteractionHintChanged?.Invoke(this, string.Empty);
                 activeAnnotation = null;
                 ReleaseMouseCapture();
                 InvalidateVisual();
@@ -799,6 +822,12 @@ public sealed class AnnotationCanvas : Canvas
                 InvalidateVisual();
             }
 
+            e.Handled = true;
+        }
+        else if (isKeypointDrawing && e.Key is Key.Return or Key.N or Key.Back)
+        {
+            if (e.Key == Key.Return) FinishKeypoints();
+            else StepKeypoint(e.Key == Key.N ? 1 : -1);
             e.Handled = true;
         }
         else if (e.Key == Key.Return && (isPolylineDrawing || isPolygonDrawing))
@@ -865,6 +894,9 @@ public sealed class AnnotationCanvas : Canvas
                 return true;
             case Key.T:
                 ActiveTool = AnnotationTool.RotatedRectangle;
+                return true;
+            case Key.K:
+                ActiveTool = AnnotationTool.Keypoints;
                 return true;
             default:
                 return false;
@@ -961,6 +993,7 @@ public sealed class AnnotationCanvas : Canvas
         RectangleShape r => r.Width >= 2 && r.Height >= 2,
         EllipseShape e => e.Width >= 2 && e.Height >= 2,
         RotatedRectangleShape b => b.Width >= 2 && b.Height >= 2,
+        KeypointsShape k => k.Points.Count >= 1,
         PolygonShape p => p.Vertices.Count >= 3,
         LineShape l => l.Vertices.Count >= 2,
         _ => true
@@ -1079,6 +1112,9 @@ public sealed class AnnotationCanvas : Canvas
                 break;
             case PointShape pointShape:
                 pointShape.Point = point;
+                break;
+            case KeypointsShape keypoints when handleIndex < keypoints.Keypoints.Count:
+                keypoints.Keypoints[handleIndex] = keypoints.Keypoints[handleIndex] with { Point = point };
                 break;
             case RotatedRectangleShape box when handleIndex < 4:
                 box.ResizeFromCorner(handleIndex, point);
@@ -1280,6 +1316,63 @@ public sealed class AnnotationCanvas : Canvas
         CompleteDrawing(created);
     }
 
+    private void PlaceKeypoint(Point2D point, KeypointVisibility visibility)
+    {
+        if (Document is null) return;
+        if (!isKeypointDrawing)
+        {
+            if (LabelStyleProvider?.Invoke(CurrentLabel)?.Keypoints is not { } schema)
+            {
+                InteractionHintChanged?.Invoke(this, Text("Tool.KeypointsNoSchema", "This class has no keypoint schema – set it in the class settings."));
+                return;
+            }
+            SaveUndoState();
+            activeAnnotation = CreateAnnotation(KeypointsShape.Create(schema));
+            Document.Annotations.Add(activeAnnotation);
+            isKeypointDrawing = true;
+            keypointCursor = 0;
+        }
+        if (activeAnnotation?.Shape is not KeypointsShape shape) return;
+        shape.Keypoints[keypointCursor] = new Keypoint(point, visibility);
+        Document.IsDirty = true;
+        StepKeypoint(1);
+    }
+
+    /// <summary>Moves the draft cursor; stepping back un-labels that point, stepping past the last one finishes.</summary>
+    private void StepKeypoint(int delta)
+    {
+        if (activeAnnotation?.Shape is not KeypointsShape shape) return;
+        keypointCursor = Math.Max(0, keypointCursor + delta);
+        if (delta < 0) shape.Keypoints[keypointCursor] = new Keypoint(default, KeypointVisibility.Unlabeled);
+        if (keypointCursor >= shape.Keypoints.Count)
+        {
+            FinishKeypoints();
+            return;
+        }
+        InteractionHintChanged?.Invoke(this, string.Format(Text("Tool.KeypointsNext",
+            "{0} ({1}/{2}) – click: visible, Ctrl+click: occluded, N: skip, Backspace: back, Enter: done"),
+            shape.Names[keypointCursor], keypointCursor + 1, shape.Keypoints.Count));
+        InvalidateVisual();
+    }
+
+    private void FinishKeypoints()
+    {
+        Annotation? created = null;
+        if (activeAnnotation is not null)
+        {
+            if (IsValidShape(activeAnnotation.Shape)) created = activeAnnotation;
+            else Document?.Annotations.Remove(activeAnnotation);
+        }
+        isKeypointDrawing = false;
+        activeAnnotation = null;
+        InteractionHintChanged?.Invoke(this, string.Empty);
+        InvalidateVisual();
+        CompleteDrawing(created);
+    }
+
+    /// <summary>App strings live in the host's resource dictionaries; the fallback keeps the control usable alone.</summary>
+    private string Text(string key, string fallback) => TryFindResource(key) as string ?? fallback;
+
     private void FinishPolygon()
     {
         Annotation? created = null;
@@ -1445,6 +1538,8 @@ public sealed class AnnotationCanvas : Canvas
     {
         switch (shape)
         {
+            case KeypointsShape keypoints:
+                return keypoints.Clone();
             case RectangleShape rectangle:
                 return new RectangleShape
                 {
@@ -1629,6 +1724,18 @@ public sealed class AnnotationCanvas : Canvas
             case PointShape point:
                 dc.DrawEllipse(brush, pen, new Point(point.Point.X, point.Point.Y), 4 / scale, 4 / scale);
                 break;
+            case KeypointsShape keypoints:
+                foreach (var (from, to) in keypoints.Edges)
+                {
+                    if (from >= keypoints.Keypoints.Count || to >= keypoints.Keypoints.Count) continue;
+                    var (a, b) = (keypoints.Keypoints[from], keypoints.Keypoints[to]);
+                    if (a.Visibility != KeypointVisibility.Unlabeled && b.Visibility != KeypointVisibility.Unlabeled)
+                        dc.DrawLine(pen, new Point(a.Point.X, a.Point.Y), new Point(b.Point.X, b.Point.Y));
+                }
+                var solid = new SolidColorBrush(objectColor);
+                foreach (var k in keypoints.Keypoints.Where(k => k.Visibility != KeypointVisibility.Unlabeled))
+                    dc.DrawEllipse(k.Visibility == KeypointVisibility.Visible ? solid : null, pen, new Point(k.Point.X, k.Point.Y), 4 / scale, 4 / scale);
+                break;
             case RotatedRectangleShape box:
                 DrawPolyline(dc, box.Points, true, brush, pen);
                 if (annotation.IsSelected)
@@ -1747,6 +1854,13 @@ public sealed class AnnotationCanvas : Canvas
         {
             return [.. box.Points.Select((p, i) => new ShapeHandle(p, i, HandleKind.Vertex)),
                 new ShapeHandle(box.RotateHandle(RotateHandlePixels / zoom), RotateHandleIndex, HandleKind.Rotate)];
+        }
+
+        if (shape is KeypointsShape keypoints)
+        {
+            // Index is the keypoint's own index, so unlabeled points in between keep the mapping right.
+            return keypoints.Keypoints.Select((k, i) => (k, i)).Where(x => x.k.Visibility != KeypointVisibility.Unlabeled)
+                .Select(x => new ShapeHandle(x.k.Point, x.i, HandleKind.Vertex)).ToList();
         }
 
         if (shape is PolygonShape polygon)

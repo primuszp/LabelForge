@@ -682,6 +682,7 @@ public sealed partial class MainViewModel : ObservableObject
             case RectangleShape r: return new RectangleShape { X = r.X, Y = r.Y, Width = r.Width, Height = r.Height };
             case EllipseShape e: return new EllipseShape { X = e.X, Y = e.Y, Width = e.Width, Height = e.Height, RadiusPoint = e.RadiusPoint };
             case PointShape p: return new PointShape { Point = p.Point };
+            case KeypointsShape k: return k.Clone();
             case PolygonShape polygon:
                 var polygonCopy = new PolygonShape();
                 foreach (var point in polygon.Vertices) polygonCopy.Vertices.Add(point);
@@ -746,6 +747,7 @@ public sealed partial class MainViewModel : ObservableObject
             case System.Windows.Input.Key.L: ActiveTool = AnnotationTool.Polyline; return true;
             case System.Windows.Input.Key.O: ActiveTool = AnnotationTool.Point; return true;
             case System.Windows.Input.Key.T: ActiveTool = AnnotationTool.RotatedRectangle; return true;
+            case System.Windows.Input.Key.K: ActiveTool = AnnotationTool.Keypoints; return true;
             case System.Windows.Input.Key.F: Editor?.FitImageToWindow(); return true;
             case System.Windows.Input.Key.D0: Editor?.ResetZoom(); return true;
             case System.Windows.Input.Key.H: ToggleSelectedVisibility(); return true;

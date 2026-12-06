@@ -9,5 +9,6 @@ public enum AnnotationTool
     FreehandPolygon,
     Polyline,
     Point,
-    RotatedRectangle
+    RotatedRectangle,
+    Keypoints
 }

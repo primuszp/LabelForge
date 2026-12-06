@@ -25,6 +25,9 @@
     <sys:String x:Key="Format.ChoosePrompt">This folder holds several annotation formats. Which one do you work with?</sys:String>
     <sys:String x:Key="Action.Cancel">Cancel</sys:String>
     <sys:String x:Key="Workspace.Missing">Folder not found: {0}</sys:String>
+    <sys:String x:Key="Tool.Keypoints">Keypoints</sys:String>
+    <sys:String x:Key="Tool.KeypointsNoSchema">This class has no keypoint schema – set it in the class settings.</sys:String>
+    <sys:String x:Key="Tool.KeypointsNext">{0} ({1}/{2}) – click: visible, Ctrl+click: occluded, N: skip, Backspace: back, Enter: done</sys:String>
     <sys:String x:Key="Labels.Keypoints">Keypoints (comma-separated)</sys:String>
     <sys:String x:Key="Labels.Skeleton">Edges (e.g. 1-2, 2-3)</sys:String>
     <sys:String x:Key="Tool.RotatedRectangle">Rotated box</sys:String>
